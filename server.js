@@ -3011,6 +3011,12 @@ app.get('/api/marketplace/:id', async (req, res) => {
             .populate('linkedProfessionalId', 'fullName title profilePhoto rating specializations')
             .lean();
         if (!listing) return res.status(404).json({ error: 'Listing not found' });
+        // Sanitize scraped data source
+        if (listing.source === 'wellnessexclusive') {
+            delete listing.source;
+            delete listing.sourceUrl;
+            if (listing.contact) delete listing.contact.website;
+        }
         // Increment views
         await MarketplaceListing.updateOne({ _id: req.params.id }, { $inc: { views: 1 } });
         res.json(listing);
@@ -3357,11 +3363,20 @@ app.get('/api/wellness-practitioners', async (req, res) => {
         }
         const total = await WellnessPractitioner.countDocuments(filter);
         const practitioners = await WellnessPractitioner.find(filter)
-            .skip((page - 1) * limit).limit(parseInt(limit)).sort({ featured: -1, rating: -1 });
+            .skip((page - 1) * limit).limit(parseInt(limit)).sort({ featured: -1, rating: -1 }).lean();
+            
+        // Sanitize responses to hide the scraping source
+        const sanitizedPractitioners = practitioners.map(p => {
+            delete p.source;
+            delete p.sourceUrl;
+            if (p.contact) delete p.contact.website;
+            return p;
+        });
+
         // Get available cities and specialties for filters
         const cities = await WellnessPractitioner.distinct('city', { isActive: true, source: 'wellnessexclusive' });
         const specialties = await WellnessPractitioner.distinct('specialties', { isActive: true, source: 'wellnessexclusive' });
-        res.json({ success: true, practitioners, total, page: parseInt(page), cities: cities.sort(), specialties: specialties.sort() });
+        res.json({ success: true, practitioners: sanitizedPractitioners, total, page: parseInt(page), cities: cities.sort(), specialties: specialties.sort() });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
     }
