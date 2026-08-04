@@ -168,8 +168,9 @@ function renderPractitionerCard(p) {
     const stars = '⭐'.repeat(Math.round(parseFloat(p.rating) || 4));
     const tags = (p.specialties || []).slice(0, 3).map(s => `<span style="background:#FFF7ED;color:#C2410C;font-size:0.7rem;padding:2px 8px;border-radius:12px;border:1px solid #FED7AA">${s}</span>`).join('');
     return `<div class="mp-card" style="text-decoration:none;color:inherit;display:flex;flex-direction:column">
-        <div class="mp-card-img" style="background:${color}20;display:flex;align-items:center;justify-content:center;height:80px">
-            <span style="font-size:2rem;font-weight:800;color:${color}">${initials}</span>
+        <div class="mp-card-img" style="background:linear-gradient(135deg, ${color}10, ${color}30);display:flex;align-items:center;justify-content:center;padding:1.5rem 0;">
+            <img src="${p.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=${color.substring(1)}&color=fff&size=80&bold=true`}" 
+                 style="width:80px;height:80px;border-radius:50%;border:3px solid white;box-shadow:0 4px 6px rgba(0,0,0,0.05)" alt="${p.name}">
         </div>
         <div class="mp-card-body" style="flex:1;display:flex;flex-direction:column">
             <span class="mp-card-type">🌿 Wellness Practitioner</span>
