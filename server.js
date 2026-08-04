@@ -3006,7 +3006,10 @@ app.get('/api/marketplace/my-bookings', authMiddleware, async (req, res) => {
 
 app.get('/api/marketplace/:id', async (req, res) => {
     try {
-        const listing = await MarketplaceListing.findOne({ _id: req.params.id, status: 'approved' })
+        const listing = await MarketplaceListing.findOne({ 
+            _id: req.params.id, 
+            $or: [{ status: 'approved' }, { isActive: true, source: 'wellnessexclusive' }] 
+        })
             .select('-reports -licenseNumber -qualification -professionalAssociation')
             .populate('linkedProfessionalId', 'fullName title profilePhoto rating specializations')
             .lean();
