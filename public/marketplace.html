@@ -179,7 +179,7 @@ function renderPractitionerCard(p) {
             <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin:0.3rem 0">${tags}</div>
             <div class="mp-card-footer" style="margin-top:auto">
                 <div>${stars} <span style="font-size:0.78rem;color:#6B7280">${p.rating || '4.5'}</span></div>
-                <a href="${p.sourceUrl || '#'}" target="_blank" class="mp-card-btn" style="font-size:0.8rem">View Profile</a>
+                <a href="marketplace-listing.html?id=${p._id}" class="mp-card-btn" style="font-size:0.8rem">View Profile</a>
             </div>
         </div>
     </div>`;

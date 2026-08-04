@@ -221,7 +221,7 @@
             return `<div class="hz-rec-card">
                 <div class="hz-match">${match}% Match</div>
                 <img src="${avatar}" alt="${t.name}" class="hz-rec-img" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(t.name)}&background=E67E22&color=fff&size=72'">
-                <h4 style="cursor:pointer" onclick="openTherapistDetail('${t._id}')">${t.name}</h4>
+                <h4 style="cursor:pointer" onclick="window.location.href='marketplace-listing.html?id=${t._id}'">${t.name}</h4>
                 <span class="hz-rec-role">${t.title || 'Wellness Practitioner'} • ${(t.specialties || []).slice(0,2).join(', ')}</span>
                 <div class="hz-rec-stars">${stars} <span>${t.rating || 5.0} (120)</span></div>
                 <div class="hz-rec-trust">
@@ -230,7 +230,7 @@
                     <span>✓ Based in ${t.city || 'Global'}</span>
                 </div>
                 <div class="hz-rec-meta"><span>10+ yrs exp.</span><span>${(t.specialties || []).slice(0,2).join(' • ')}</span><span class="hz-avail">Available Soon</span></div>
-                <button class="hz-rec-btn" onclick="window.open('${t.sourceUrl || '#'}', '_blank')">View Profile</button>
+                <button class="hz-rec-btn" onclick="window.location.href='marketplace-listing.html?id=${t._id}'">View Profile</button>
             </div>`;
         }).join('');
 
@@ -241,7 +241,7 @@
                 const match = Math.max(65, 85 - (i * 3));
                 const avatar = t.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name)}&background=${color}&color=fff&size=56&bold=true`;
                 const ratingStars = '★'.repeat(Math.floor(t.rating || 5)) + ((t.rating || 5) % 1 >= 0.5 ? '★' : '☆');
-                return `<div class="hz-card" onclick="window.open('${t.sourceUrl || '#'}', '_blank')" style="cursor:pointer"><div class="hz-card-top"><img src="${avatar}" alt="${t.name}"><div><h4>${t.name}</h4><span>${t.title || 'Wellness Practitioner'} • ${(t.specialties||[]).slice(0,2).join(', ')}</span><div class="hz-card-stars">${ratingStars} ${t.rating || 5.0}</div></div><span class="hz-card-match">${match}%</span></div><div class="hz-card-badges"><span>✓ Verified</span><span>${t.city || 'Global'}</span><span>${(t.specialties||[]).slice(0,1).join('')}</span></div><button class="hz-card-btn" onclick="event.stopPropagation();window.open('${t.sourceUrl || '#'}', '_blank')">View Profile</button></div>`;
+                return `<div class="hz-card" onclick="window.location.href='marketplace-listing.html?id=${t._id}'" style="cursor:pointer"><div class="hz-card-top"><img src="${avatar}" alt="${t.name}"><div><h4>${t.name}</h4><span>${t.title || 'Wellness Practitioner'} • ${(t.specialties||[]).slice(0,2).join(', ')}</span><div class="hz-card-stars">${ratingStars} ${t.rating || 5.0}</div></div><span class="hz-card-match">${match}%</span></div><div class="hz-card-badges"><span>✓ Verified</span><span>${t.city || 'Global'}</span><span>${(t.specialties||[]).slice(0,1).join('')}</span></div><button class="hz-card-btn" onclick="event.stopPropagation();window.location.href='marketplace-listing.html?id=${t._id}'">View Profile</button></div>`;
             }).join('');
         } else {
             document.getElementById('hzAllGrid').innerHTML = '';

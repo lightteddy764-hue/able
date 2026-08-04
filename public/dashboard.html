@@ -710,7 +710,7 @@
                     `<a href="marketplace.html?specialty=${encodeURIComponent(t)}" style="display:inline-block;background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA;border-radius:14px;padding:3px 10px;font-size:0.75rem;font-weight:600;text-decoration:none;cursor:pointer">${t}</a>`
                 ).join('');
                 const practitionerLinks = (matchData.practitioners || []).slice(0, 2).map(p =>
-                    `<a href="${p.sourceUrl||'marketplace.html'}" target="_blank" style="font-size:0.78rem;color:#16A34A;font-weight:600;text-decoration:none">• ${p.name}</a>`
+                    `<a href="marketplace-listing.html?id=${p._id}" class="mira-prac-link" style="font-size:0.78rem;color:#16A34A;font-weight:600;text-decoration:none">• ${p.name}</a>`
                 ).join('<br>');
                 messagesEl.innerHTML += `
                     <div class="mira-msg mira-ai" style="background:linear-gradient(135deg,#F0FDF4,#ECFDF5);border:1.5px solid #BBF7D0;padding:0.9rem;border-radius:14px;max-width:100%">
