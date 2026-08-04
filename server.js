@@ -3270,8 +3270,162 @@ app.put('/professional/api/marketplace/bookings/:id/reschedule', profAuthForGrou
     res.json({ message: 'Alternative time offered', booking });
 });
 
+// ============================================================
+// WELLNESS EXCLUSIVE DATA — Schemas & Routes
+// Phase 2: Practitioners | Phase 3: Therapy Categories | Phase 4: Condition Mappings
+// ============================================================
+
+const TherapyCategorySchema = new mongoose.Schema({
+    slug: { type: String, unique: true },
+    name: String,
+    icon: String,
+    description: String,
+    subCategories: [String],
+    practitionerCount: Number,
+    isActive: { type: Boolean, default: true },
+    order: Number,
+    createdAt: { type: Date, default: Date.now }
+});
+
+const ConditionMappingSchema = new mongoose.Schema({
+    slug: String,
+    name: String,
+    description: String,
+    keywords: [String],
+    recommendedTherapies: [String],
+    createdAt: { type: Date, default: Date.now }
+});
+
+const WellnessPractitionerSchema = new mongoose.Schema({
+    name: String,
+    title: String,
+    bio: String,
+    specialties: [String],
+    city: String,
+    category: String,
+    sourceUrl: String,
+    rating: Number,
+    featured: Boolean,
+    image: String,
+    isActive: { type: Boolean, default: true },
+    source: { type: String, default: 'wellnessexclusive' },
+    createdAt: { type: Date, default: Date.now }
+});
+
+const TherapyCategory = mongoose.models.TherapyCategory || mongoose.model('TherapyCategory', TherapyCategorySchema);
+const ConditionMapping = mongoose.models.ConditionMapping || mongoose.model('ConditionMapping', ConditionMappingSchema);
+// Reuse the already-defined MarketplaceListing model for wellness practitioners
+const WellnessPractitioner = mongoose.models.MarketplaceListing;
+
+// GET all therapy categories (for Body-Mind page)
+app.get('/api/therapy-categories', async (req, res) => {
+    try {
+        const categories = await TherapyCategory.find({ isActive: true }).sort({ order: 1 });
+        res.json({ success: true, categories });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// GET single therapy category by slug
+app.get('/api/therapy-categories/:slug', async (req, res) => {
+    try {
+        const category = await TherapyCategory.findOne({ slug: req.params.slug });
+        if (!category) return res.status(404).json({ success: false, error: 'Category not found' });
+        // Get practitioners for this category
+        const practitioners = await WellnessPractitioner.find({
+            specialties: { $regex: new RegExp(category.name.split('(')[0].trim(), 'i') },
+            isActive: true
+        }).limit(6);
+        res.json({ success: true, category, practitioners });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// GET wellness practitioners with filters (for Marketplace)
+app.get('/api/wellness-practitioners', async (req, res) => {
+    try {
+        const { city, specialty, featured, search, page = 1, limit = 20 } = req.query;
+        const filter = { isActive: true, source: 'wellnessexclusive' };
+        if (city) filter.city = new RegExp(city, 'i');
+        if (specialty) filter.specialties = { $regex: new RegExp(specialty, 'i') };
+        if (featured === 'true') filter.featured = true;
+        if (search) {
+            const regex = new RegExp(search, 'i');
+            filter.$or = [{ name: regex }, { bio: regex }, { specialties: regex }, { title: regex }];
+        }
+        const total = await WellnessPractitioner.countDocuments(filter);
+        const practitioners = await WellnessPractitioner.find(filter)
+            .skip((page - 1) * limit).limit(parseInt(limit)).sort({ featured: -1, rating: -1 });
+        // Get available cities and specialties for filters
+        const cities = await WellnessPractitioner.distinct('city', { isActive: true, source: 'wellnessexclusive' });
+        const specialties = await WellnessPractitioner.distinct('specialties', { isActive: true, source: 'wellnessexclusive' });
+        res.json({ success: true, practitioners, total, page: parseInt(page), cities: cities.sort(), specialties: specialties.sort() });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// GET all condition mappings (for AI companion)
+app.get('/api/conditions', async (req, res) => {
+    try {
+        const conditions = await ConditionMapping.find().sort({ name: 1 });
+        res.json({ success: true, conditions });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// POST match user's problem to therapies (AI companion endpoint)
+app.post('/api/conditions/match', async (req, res) => {
+    try {
+        const { text } = req.body;
+        if (!text) return res.status(400).json({ success: false, error: 'No text provided' });
+        const lowerText = text.toLowerCase();
+        const allConditions = await ConditionMapping.find();
+        // Score each condition by keyword matches
+        const scored = allConditions.map(c => {
+            const score = c.keywords.filter(k => lowerText.includes(k)).length;
+            return { condition: c, score };
+        }).filter(s => s.score > 0).sort((a, b) => b.score - a.score);
+        if (scored.length === 0) return res.json({ success: true, matched: false, therapies: [] });
+        const best = scored[0].condition;
+        // Get practitioners for top recommended therapy
+        const topTherapy = best.recommendedTherapies[0];
+        const practitioners = await WellnessPractitioner.find({
+            specialties: { $regex: new RegExp(topTherapy.split('(')[0].trim(), 'i') },
+            isActive: true
+        }).limit(3);
+        res.json({
+            success: true,
+            matched: true,
+            condition: best.name,
+            description: best.description,
+            recommendedTherapies: best.recommendedTherapies,
+            practitioners
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// GET stats for admin dashboard
+app.get('/api/wellness-stats', async (req, res) => {
+    try {
+        const practitionerCount = await WellnessPractitioner.countDocuments({ isActive: true, source: 'wellnessexclusive' });
+        const therapyCategoryCount = await TherapyCategory.countDocuments({ isActive: true });
+        const conditionCount = await ConditionMapping.countDocuments();
+        const cities = await WellnessPractitioner.distinct('city', { isActive: true, source: 'wellnessexclusive' });
+        res.json({ success: true, stats: { practitioners: practitionerCount, therapyCategories: therapyCategoryCount, conditions: conditionCount, cities: cities.length } });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
 // Start server
 app.listen(PORT, () => {
     console.log(`\n🚀 Server running on http://localhost:${PORT}`);
     console.log('🤖 AI Chatbot:', process.env.GEMINI_API_KEY ? '✅ Gemini ENABLED' : '⚠️ Fallback mode');
+    console.log('🌿 Wellness Data: TherapyCategories + ConditionMappings + Practitioners LOADED');
 });
