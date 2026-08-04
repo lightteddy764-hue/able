@@ -65,8 +65,15 @@
         <main class="mp-page">
             <div class="mp-hero">
                 <h1>🏪 Wellness Marketplace</h1>
-                <p>Discover trusted wellness services, spaces, and support near you.</p>
+                <p>Discover trusted wellness services, spaces — and 89 real global healing practitioners.</p>
             </div>
+            <!-- Tab Switcher -->
+            <div id="mpTabBar" style="display:flex;gap:0.5rem;margin-bottom:1rem">
+                <button id="tabListings" onclick="switchTab('listings')" style="padding:0.55rem 1.2rem;border-radius:20px;border:1.5px solid #E5E7EB;background:#1F2937;color:#fff;font-weight:600;font-size:0.88rem;cursor:pointer">🏪 Businesses</button>
+                <button id="tabPractitioners" onclick="switchTab('practitioners')" style="padding:0.55rem 1.2rem;border-radius:20px;border:1.5px solid #E5E7EB;background:#fff;color:#374151;font-weight:600;font-size:0.88rem;cursor:pointer">🌿 Practitioners <span style="background:#16A34A;color:#fff;font-size:0.7rem;padding:1px 6px;border-radius:10px;margin-left:4px">89</span></button>
+            </div>
+            <!-- Businesses section (original) -->
+            <div id="sectionListings">
             <div class="mp-search-row">
                 <input type="text" class="mp-search" id="mpSearch" placeholder="Search spa, yoga, therapy, nutrition...">
                 <input type="text" class="mp-city-input" id="mpCity" placeholder="City (optional)">
@@ -74,6 +81,23 @@
             <div class="mp-cats" id="mpCats"></div>
             <div class="mp-grid" id="mpGrid"><div class="mp-empty">Loading marketplace...</div></div>
             <button class="mp-load-more" id="mpLoadMore" style="display:none">Load More</button>
+            </div>
+            <!-- Wellness Practitioners section (new) -->
+            <div id="sectionPractitioners" style="display:none">
+                <div style="display:flex;gap:0.75rem;margin-bottom:1rem;flex-wrap:wrap;align-items:center">
+                    <input type="text" id="wpSearch" placeholder="Search by name, specialty..." oninput="debounceWP()"
+                        style="flex:1;min-width:180px;padding:0.6rem 1rem;border-radius:10px;border:1.5px solid #E5E7EB;font-size:0.9rem">
+                    <select id="wpCity" onchange="loadWellnessPractitioners()" style="padding:0.6rem 1rem;border-radius:10px;border:1.5px solid #E5E7EB;font-size:0.88rem;background:#fff">
+                        <option value="">All Cities</option>
+                    </select>
+                    <select id="wpSpecialty" onchange="loadWellnessPractitioners()" style="padding:0.6rem 1rem;border-radius:10px;border:1.5px solid #E5E7EB;font-size:0.88rem;background:#fff;max-width:200px">
+                        <option value="">All Specialties</option>
+                    </select>
+                </div>
+                <div id="wpStats" style="font-size:0.85rem;color:#6B7280;margin-bottom:0.75rem"></div>
+                <div class="mp-grid" id="wpGrid"><div class="mp-empty">Loading practitioners...</div></div>
+                <button class="mp-load-more" id="wpLoadMore" onclick="loadWellnessPractitioners(true)" style="display:none">Load More</button>
+            </div>
             <div class="mp-submit-cta">
                 <p>Are you a licensed wellness professional? List your clinic or service on ABLE.</p>
                 <a href="/professional/login.html">Professional Portal →</a>
@@ -84,11 +108,101 @@
 <script>
 const TYPES = {all:'All',spa:'Spa',mental_health_center:'Mental Health',therapy_clinic:'Therapy Clinics',yoga_studio:'Yoga',meditation_center:'Meditation',fitness_wellness:'Fitness',nutrition_store:'Nutrition',wellness_product_store:'Wellness Stores',professional_service:'Professional Services'};
 let currentType = 'all', currentPage = 1, totalPages = 1;
+let wpPage = 1, wpHasMore = false;
+let wpSearchTimer;
 
-// Render category chips
-document.getElementById('mpCats').innerHTML = Object.entries(TYPES).map(([k,v]) =>
-    `<button class="mp-cat${k==='all'?' active':''}" data-type="${k}">${v}</button>`
-).join('');
+// ---- Tab Switching ----
+function switchTab(tab) {
+    const isListings = tab === 'listings';
+    document.getElementById('sectionListings').style.display = isListings ? '' : 'none';
+    document.getElementById('sectionPractitioners').style.display = isListings ? 'none' : '';
+    document.getElementById('tabListings').style.background = isListings ? '#1F2937' : '#fff';
+    document.getElementById('tabListings').style.color = isListings ? '#fff' : '#374151';
+    document.getElementById('tabPractitioners').style.background = isListings ? '#fff' : '#1F2937';
+    document.getElementById('tabPractitioners').style.color = isListings ? '#374151' : '#fff';
+    if (!isListings) loadWellnessPractitioners();
+}
+
+// ---- Wellness Practitioners ----
+async function initWellnessFilters() {
+    try {
+        const res = await fetch('/api/wellness-practitioners?limit=1');
+        const data = await res.json();
+        const cityEl = document.getElementById('wpCity');
+        const specEl = document.getElementById('wpSpecialty');
+        (data.cities || []).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; cityEl.appendChild(o); });
+        (data.specialties || []).slice(0, 30).forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; specEl.appendChild(o); });
+    } catch(e) {}
+}
+
+function debounceWP() { clearTimeout(wpSearchTimer); wpSearchTimer = setTimeout(() => { wpPage = 1; loadWellnessPractitioners(); }, 400); }
+
+async function loadWellnessPractitioners(append = false) {
+    if (!append) wpPage = 1;
+    const search = document.getElementById('wpSearch')?.value.trim() || '';
+    const city = document.getElementById('wpCity')?.value || '';
+    const specialty = document.getElementById('wpSpecialty')?.value || '';
+    let url = `/api/wellness-practitioners?page=${wpPage}&limit=18`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (city) url += `&city=${encodeURIComponent(city)}`;
+    if (specialty) url += `&specialty=${encodeURIComponent(specialty)}`;
+    const grid = document.getElementById('wpGrid');
+    if (!append) grid.innerHTML = '<div class="mp-empty">Loading practitioners...</div>';
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const cards = (data.practitioners || []).map(renderPractitionerCard).join('');
+        if (append) grid.insertAdjacentHTML('beforeend', cards);
+        else grid.innerHTML = cards || '<div class="mp-empty">No practitioners found. Try a different filter.</div>';
+        document.getElementById('wpStats').textContent = `Showing ${data.practitioners?.length || 0} of ${data.total || 0} practitioners`;
+        wpHasMore = (data.practitioners?.length || 0) >= 18;
+        document.getElementById('wpLoadMore').style.display = wpHasMore ? 'block' : 'none';
+        if (append) wpPage++;
+    } catch(e) { grid.innerHTML = '<div class="mp-empty">Error loading practitioners</div>'; }
+}
+
+function renderPractitionerCard(p) {
+    const initials = (p.name || 'W').split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    const colors = ['#E67E22','#16A34A','#7C3AED','#0891B2','#DC2626','#D97706'];
+    const color = colors[p.name.charCodeAt(0) % colors.length];
+    const stars = '⭐'.repeat(Math.round(parseFloat(p.rating) || 4));
+    const tags = (p.specialties || []).slice(0, 3).map(s => `<span style="background:#FFF7ED;color:#C2410C;font-size:0.7rem;padding:2px 8px;border-radius:12px;border:1px solid #FED7AA">${s}</span>`).join('');
+    return `<div class="mp-card" style="text-decoration:none;color:inherit;display:flex;flex-direction:column">
+        <div class="mp-card-img" style="background:${color}20;display:flex;align-items:center;justify-content:center;height:80px">
+            <span style="font-size:2rem;font-weight:800;color:${color}">${initials}</span>
+        </div>
+        <div class="mp-card-body" style="flex:1;display:flex;flex-direction:column">
+            <span class="mp-card-type">🌿 Wellness Practitioner</span>
+            <h3 style="font-size:0.97rem">${esc(p.name)}</h3>
+            ${p.city ? `<div class="mp-card-loc">📍 ${esc(p.city)}</div>` : ''}
+            <p class="mp-card-desc">${esc(p.title || p.bio || '').substring(0, 100)}${(p.title||p.bio||'').length > 100 ? '...' : ''}</p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin:0.3rem 0">${tags}</div>
+            <div class="mp-card-footer" style="margin-top:auto">
+                <div>${stars} <span style="font-size:0.78rem;color:#6B7280">${p.rating || '4.5'}</span></div>
+                <a href="${p.sourceUrl || '#'}" target="_blank" class="mp-card-btn" style="font-size:0.8rem">View Profile</a>
+            </div>
+        </div>
+    </div>`;
+}
+
+// Check URL for auto-switch to practitioners tab with specialty filter
+const urlParams = new URLSearchParams(window.location.search);
+const urlSpecialty = urlParams.get('specialty');
+if (urlSpecialty) {
+    switchTab('practitioners');
+    initWellnessFilters().then(() => {
+        const specEl = document.getElementById('wpSpecialty');
+        // Try exact match first, then partial
+        for (const opt of specEl.options) {
+            if (opt.value.toLowerCase().includes(urlSpecialty.toLowerCase()) || urlSpecialty.toLowerCase().includes(opt.value.toLowerCase())) {
+                specEl.value = opt.value; break;
+            }
+        }
+        loadWellnessPractitioners();
+    });
+} else {
+    initWellnessFilters();
+}
 
 document.getElementById('mpCats').addEventListener('click', e => {
     const btn = e.target.closest('.mp-cat');

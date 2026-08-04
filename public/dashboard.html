@@ -675,11 +675,19 @@
         miraChatHistory.push({ role: 'user', text: msg });
 
         try {
-            const res = await fetch('/api/mira/chat', {
-                method: 'POST',
-                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: msg, history: miraChatHistory.slice(-8) })
-            });
+            // Run AI chat and condition match in parallel
+            const [res, matchRes] = await Promise.all([
+                fetch('/api/mira/chat', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, history: miraChatHistory.slice(-8) })
+                }),
+                fetch('/api/conditions/match', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: msg })
+                })
+            ]);
             const data = await res.json();
             const reply = data.response || "I'm here for you!";
             const mood = data.mood || 'talk';
@@ -694,14 +702,34 @@
 
             // Show in chat
             messagesEl.innerHTML += `<div class="mira-msg mira-ai">${escHtml(reply)}</div>`;
-            messagesEl.scrollTop = messagesEl.scrollHeight;
 
+            // Show therapy recommendation card if condition matched
+            const matchData = await matchRes.json();
+            if (matchData.matched && matchData.recommendedTherapies?.length) {
+                const therapyChips = matchData.recommendedTherapies.map(t =>
+                    `<a href="marketplace.html?specialty=${encodeURIComponent(t)}" style="display:inline-block;background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA;border-radius:14px;padding:3px 10px;font-size:0.75rem;font-weight:600;text-decoration:none;cursor:pointer">${t}</a>`
+                ).join('');
+                const practitionerLinks = (matchData.practitioners || []).slice(0, 2).map(p =>
+                    `<a href="${p.sourceUrl||'marketplace.html'}" target="_blank" style="font-size:0.78rem;color:#16A34A;font-weight:600;text-decoration:none">• ${p.name}</a>`
+                ).join('<br>');
+                messagesEl.innerHTML += `
+                    <div class="mira-msg mira-ai" style="background:linear-gradient(135deg,#F0FDF4,#ECFDF5);border:1.5px solid #BBF7D0;padding:0.9rem;border-radius:14px;max-width:100%">
+                        <div style="font-size:0.78rem;color:#16A34A;font-weight:700;margin-bottom:0.4rem">🌿 Based on what you shared — ${escHtml(matchData.condition)}</div>
+                        <div style="font-size:0.8rem;color:#374151;margin-bottom:0.5rem">These healing modalities may help:</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-bottom:0.6rem">${therapyChips}</div>
+                        ${practitionerLinks ? `<div style="margin-bottom:0.5rem;font-size:0.78rem;color:#6B7280">Practitioners near you:<br>${practitionerLinks}</div>` : ''}
+                        <a href="marketplace.html?specialty=${encodeURIComponent(matchData.recommendedTherapies[0])}" style="display:inline-block;background:#16A34A;color:#fff;padding:5px 14px;border-radius:10px;font-size:0.78rem;font-weight:600;text-decoration:none;margin-top:0.2rem">Find a Practitioner →</a>
+                    </div>`;
+            }
+
+            messagesEl.scrollTop = messagesEl.scrollHeight;
             miraChatHistory.push({ role: 'mira', text: reply });
         } catch (e) {
             messagesEl.innerHTML += `<div class="mira-msg mira-ai">Oops, try again! 🌿</div>`;
             avatar.src = pick(currentPoses.idle);
         }
     }
+
 
     function escHtml(s) { return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
