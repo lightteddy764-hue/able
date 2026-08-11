@@ -145,7 +145,28 @@
     document.getElementById('muGrid').addEventListener('click', e => {
         const trigger = e.target.closest('.mu-thumb-overlay, .mu-play-open-btn');
         if (!trigger) return;
-        playVideo(trigger.dataset.id, trigger.dataset.videoId);
+        const id      = trigger.dataset.id;
+        const videoId = trigger.dataset.videoId;
+
+        // Play inline in the card (existing behavior)
+        playVideo(id, videoId);
+
+        // ── Bridge: also sync the global music player widget ──
+        const video = allVideos.find(v => v._id === id);
+        if (video) {
+            // Write to localStorage so the global player picks it up
+            localStorage.setItem('able_music_videoId',  videoId);
+            localStorage.setItem('able_music_playing',  'true');
+            localStorage.setItem('able_music_title',    video.title || '');
+            localStorage.setItem('able_music_category', video.category || '');
+            localStorage.setItem('able_music_trackIdx', String(
+                allVideos.filter(v => v.category === video.category).findIndex(v => v._id === id)
+            ));
+            // Fire custom event so the player widget (same page) reacts immediately
+            window.dispatchEvent(new CustomEvent('able:musicPlay', {
+                detail: { videoId, title: video.title, category: video.category }
+            }));
+        }
     });
 
     loadMusic();

@@ -6,7 +6,8 @@
     <title>My Wellness Dashboard - ABLE</title>
     <link rel="stylesheet" href="dashboard-styles.css">
     <link rel="stylesheet" href="dash-premium.css">
-<link rel="stylesheet" href="/loader.css">
+    <link rel="stylesheet" href="/loader.css">
+    <link rel="stylesheet" href="onboarding.css">
 </head>
 <body>
     <script src="/loader.js"></script>
@@ -44,7 +45,7 @@
             </div>
 
             <!-- Greeting + Hero -->
-            <div class="dp-hero">
+            <div class="dp-hero" id="tourHero">
                 <div class="dp-hero-left">
                     <h1 id="dpGreeting">Good Morning, John 👋</h1>
                     <p>Your mental wellness score improved <strong>12%</strong> this week. Keep building healthy habits.</p>
@@ -71,7 +72,7 @@
 
             <!-- Avatar + Pentagon Wellness Radar -->
             <div class="dp-avatar-panel">
-                <div class="dp-avatar-stage">
+                <div class="dp-avatar-stage" id="tourMira">
                     <div class="dp-stage-bg">
                         <span class="dp-ring dp-ring-1"></span>
                         <span class="dp-ring dp-ring-2"></span>
@@ -101,7 +102,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="dp-radar-box">
+                <div class="dp-radar-box" id="tourRadar">
                     <h3 class="dp-card-title">Your Wellness Balance</h3>
                     <div class="dp-radar-wrap">
                         <svg viewBox="0 0 320 300" class="dp-radar-svg" id="dpRadarSvg" aria-label="Wellness pentagon chart"></svg>
@@ -114,7 +115,7 @@
             <!-- Quick Actions -->
             <div class="dp-section">
                 <h3 class="dp-section-title">Quick Actions</h3>
-                <div class="dp-quick-actions">
+                <div class="dp-quick-actions" id="tourQuickActions">
                     <a href="healing-zone.html" class="dp-action"><svg viewBox="0 0 24 24" fill="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" stroke="currentColor" stroke-width="2"/></svg><span>Book Therapist</span></a>
                     <a href="signup.html" class="dp-action"><svg viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Take Assessment</span></a>
                     <a href="community.html" class="dp-action"><svg viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/></svg><span>Join Community</span></a>
@@ -147,7 +148,7 @@
 
             <!-- Two Column: Mood + Daily Plan -->
             <div class="dp-two-col">
-                <div class="dp-card mood-card">
+                <div class="dp-card mood-card" id="tourMood">
                     <h3 class="dp-card-title">How are you feeling today?</h3>
                     <div class="dp-mood-grid" id="moodGrid">
                         <button class="dp-mood" data-mood="great">😄<span>Great</span></button>
@@ -158,7 +159,7 @@
                     </div>
                     <img src="/images/mood-mindfulness.svg" alt="" class="dashboard-graphic mood-graphic">
                 </div>
-                <div class="dp-card wellness-plan-card">
+                <div class="dp-card wellness-plan-card" id="tourWellnessPlan">
                     <div class="plan-content">
                         <h3 class="dp-card-title">Today's Wellness Plan</h3>
                         <div class="dp-checklist" id="dpChecklist">
@@ -172,7 +173,7 @@
             <!-- Service Cards -->
             <div class="dp-section">
                 <h3 class="dp-section-title">Your Wellness Services</h3>
-                <div class="dp-services">
+                <div class="dp-services" id="tourServices">
                     <a href="healing-zone.html" class="dp-service-card"><div class="dp-svc-icon dp-svc-orange"><svg viewBox="0 0 24 24" fill="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" stroke="currentColor" stroke-width="2"/></svg></div><div class="dp-svc-info"><h4>Healing Zone</h4><p>1,200+ therapists available</p></div><span class="dp-svc-arrow">→</span></a>
                     <a href="body-mind.html" class="dp-service-card"><div class="dp-svc-icon dp-svc-green"><svg viewBox="0 0 24 24" fill="none"><path d="M22 12H18L15 21L9 3L6 12H2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="dp-svc-info"><h4>Body-Mind</h4><p>Yoga, nutrition & breathing</p></div><span class="dp-svc-arrow">→</span></a>
                     <a href="community.html" class="dp-service-card"><div class="dp-svc-icon dp-svc-blue"><svg viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/></svg></div><div class="dp-svc-info"><h4>Community</h4><p>3,500+ active members</p></div><span class="dp-svc-arrow">→</span></a>
@@ -193,7 +194,7 @@
                     </div>
                     <button class="dp-rec-btn" id="therapistRecBtn" style="cursor:pointer;border:none;width:100%;text-align:center">Book Session →</button>
                 </div>
-                <div class="dp-card weekly-progress-card">
+                <div class="dp-card weekly-progress-card" id="tourWeeklyProgress">
                     <h3 class="dp-card-title">Weekly Wellness Progress</h3>
                     <div class="dp-chart">
                         <svg viewBox="0 0 280 100" class="dp-chart-svg" id="weekChartSvg">
@@ -211,7 +212,7 @@
 
             <!-- Two Column: Journey + Activity -->
             <div class="dp-two-col">
-                <div class="dp-card wellness-journey-card">
+                <div class="dp-card wellness-journey-card" id="tourJourney">
                     <h3 class="dp-card-title">Wellness Journey</h3>
                     <div class="dp-timeline journey-timeline">
                         <div class="dp-tl-item done"><div class="dp-tl-dot"></div><span>Assessment Complete</span></div>
@@ -232,7 +233,7 @@
             </div>
 
             <!-- Community Highlights -->
-            <div class="dp-card dp-community-card community-highlights-card">
+            <div class="dp-card dp-community-card community-highlights-card" id="tourCommunity">
                 <img src="/images/community-together.svg" alt="" class="dashboard-graphic community-graphic">
                 <div class="community-content">
                     <h3 class="dp-card-title">Community Highlights</h3>
@@ -675,19 +676,11 @@
         miraChatHistory.push({ role: 'user', text: msg });
 
         try {
-            // Run AI chat and condition match in parallel
-            const [res, matchRes] = await Promise.all([
-                fetch('/api/mira/chat', {
-                    method: 'POST',
-                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: msg, history: miraChatHistory.slice(-8) })
-                }),
-                fetch('/api/conditions/match', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: msg })
-                })
-            ]);
+            const res = await fetch('/api/mira/chat', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg, history: miraChatHistory.slice(-8) })
+            });
             const data = await res.json();
             const reply = data.response || "I'm here for you!";
             const mood = data.mood || 'talk';
@@ -702,34 +695,14 @@
 
             // Show in chat
             messagesEl.innerHTML += `<div class="mira-msg mira-ai">${escHtml(reply)}</div>`;
-
-            // Show therapy recommendation card if condition matched
-            const matchData = await matchRes.json();
-            if (matchData.matched && matchData.recommendedTherapies?.length) {
-                const therapyChips = matchData.recommendedTherapies.map(t =>
-                    `<a href="marketplace.html?specialty=${encodeURIComponent(t)}" style="display:inline-block;background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA;border-radius:14px;padding:3px 10px;font-size:0.75rem;font-weight:600;text-decoration:none;cursor:pointer">${t}</a>`
-                ).join('');
-                const practitionerLinks = (matchData.practitioners || []).slice(0, 2).map(p =>
-                    `<a href="marketplace-listing.html?id=${p._id}" class="mira-prac-link" style="font-size:0.78rem;color:#16A34A;font-weight:600;text-decoration:none">• ${p.name}</a>`
-                ).join('<br>');
-                messagesEl.innerHTML += `
-                    <div class="mira-msg mira-ai" style="background:linear-gradient(135deg,#F0FDF4,#ECFDF5);border:1.5px solid #BBF7D0;padding:0.9rem;border-radius:14px;max-width:100%">
-                        <div style="font-size:0.78rem;color:#16A34A;font-weight:700;margin-bottom:0.4rem">🌿 Based on what you shared — ${escHtml(matchData.condition)}</div>
-                        <div style="font-size:0.8rem;color:#374151;margin-bottom:0.5rem">These healing modalities may help:</div>
-                        <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-bottom:0.6rem">${therapyChips}</div>
-                        ${practitionerLinks ? `<div style="margin-bottom:0.5rem;font-size:0.78rem;color:#6B7280">Practitioners near you:<br>${practitionerLinks}</div>` : ''}
-                        <a href="marketplace.html?specialty=${encodeURIComponent(matchData.recommendedTherapies[0])}" style="display:inline-block;background:#16A34A;color:#fff;padding:5px 14px;border-radius:10px;font-size:0.78rem;font-weight:600;text-decoration:none;margin-top:0.2rem">Find a Practitioner →</a>
-                    </div>`;
-            }
-
             messagesEl.scrollTop = messagesEl.scrollHeight;
+
             miraChatHistory.push({ role: 'mira', text: reply });
         } catch (e) {
             messagesEl.innerHTML += `<div class="mira-msg mira-ai">Oops, try again! 🌿</div>`;
             avatar.src = pick(currentPoses.idle);
         }
     }
-
 
     function escHtml(s) { return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -885,5 +858,7 @@
         return date.toLocaleDateString();
     }
     </script>
+    <script src="welcome-setup.js"></script>
+    <script src="onboarding.js"></script>
 </body>
 </html>

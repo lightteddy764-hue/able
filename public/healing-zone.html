@@ -174,12 +174,14 @@
     // Load therapists
     async function loadTherapists(category, sort) {
         try {
-            let url = '/api/wellness-practitioners?limit=20&';
-            if (category && category !== 'All') url += 'specialty=' + encodeURIComponent(category) + '&';
-            // Currently ignoring sort to keep it simple, since the backend sorts by featured and rating by default
+            let url = '/api/professionals?';
+            if (category && category !== 'All') url += 'specialization=' + encodeURIComponent(category) + '&';
+            if (sort === 'rating') url += 'sort=highestRated';
+            else if (sort === 'available') url += 'availableToday=true';
+            else if (sort === 'experience') url += 'sort=experience';
             const res = await fetch(url);
             const data = await res.json();
-            allTherapists = data.practitioners || [];
+            allTherapists = data.professionals || [];
             renderTherapists(allTherapists);
         } catch(e) {
             console.error('Load error:', e);
@@ -216,21 +218,22 @@
         document.getElementById('hzRecGrid').innerHTML = recommended.map((t, i) => {
             const color = colors[i % colors.length];
             const match = Math.max(75, 98 - (i * 4) - Math.floor(Math.random() * 5));
-            const stars = '★'.repeat(Math.floor(t.rating || 5)) + ((t.rating || 5) % 1 >= 0.5 ? '★' : '☆');
-            const avatar = t.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name)}&background=${color}&color=fff&size=72&bold=true`;
+            const stars = '★'.repeat(Math.floor(t.rating)) + (t.rating % 1 >= 0.5 ? '★' : '☆');
+            const avatar = t.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.fullName)}&background=${color}&color=fff&size=72&bold=true`;
             return `<div class="hz-rec-card">
                 <div class="hz-match">${match}% Match</div>
-                <img src="${avatar}" alt="${t.name}" class="hz-rec-img" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(t.name)}&background=E67E22&color=fff&size=72'">
-                <h4 style="cursor:pointer" onclick="window.location.href='marketplace-listing.html?id=${t._id}'">${t.name}</h4>
-                <span class="hz-rec-role">${t.title || 'Wellness Practitioner'} • ${(t.specialties || []).slice(0,2).join(', ')}</span>
-                <div class="hz-rec-stars">${stars} <span>${t.rating || 5.0} (120)</span></div>
+                <img src="${avatar}" alt="${t.fullName}" class="hz-rec-img" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(t.fullName)}&background=E67E22&color=fff&size=72'">
+                <h4 style="cursor:pointer" onclick="openTherapistDetail('${t._id}')">${t.fullName}</h4>
+                <span class="hz-rec-role">${t.title} • ${(t.specializations || []).slice(0,2).join(', ')}</span>
+                <div class="hz-rec-stars">${stars} <span>${t.rating} (${t.reviewCount || 0})</span></div>
                 <div class="hz-rec-trust">
-                    <span>✓ Verified Profile</span>
-                    <span>✓ Live Video & Chat</span>
-                    <span>✓ Based in ${t.city || 'Global'}</span>
+                    <span>✓ Verified License</span>
+                    <span>✓ ${t.totalSessions || 0} Sessions</span>
+                    <span>✓ Responds in ${t.responseTime || '< 1 hour'}</span>
                 </div>
-                <div class="hz-rec-meta"><span>10+ yrs exp.</span><span>${(t.specialties || []).slice(0,2).join(' • ')}</span><span class="hz-avail">Available Soon</span></div>
-                <button class="hz-rec-btn" onclick="window.location.href='marketplace-listing.html?id=${t._id}'">View Profile</button>
+                <div class="hz-rec-meta"><span>${t.experienceYears} yrs exp.</span><span>${(t.sessionTypes || []).join(' • ')}</span><span class="hz-avail">${t.isAvailableToday ? 'Available Today' : (t.nextAvailable || 'Tomorrow')}</span></div>
+                <button class="hz-rec-btn" onclick="openBooking('${t._id}','${t.fullName.replace(/'/g,"\\'")}')">Request Session</button>
+                <a href="professional-profile.html?id=${t._id}" style="display:block;text-align:center;font-size:0.8rem;color:#6B7280;margin-top:0.5rem;text-decoration:none">View Full Profile →</a>
             </div>`;
         }).join('');
 
@@ -239,9 +242,9 @@
             document.getElementById('hzAllGrid').innerHTML = rest.map((t, i) => {
                 const color = colors[(i + 3) % colors.length];
                 const match = Math.max(65, 85 - (i * 3));
-                const avatar = t.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name)}&background=${color}&color=fff&size=56&bold=true`;
-                const ratingStars = '★'.repeat(Math.floor(t.rating || 5)) + ((t.rating || 5) % 1 >= 0.5 ? '★' : '☆');
-                return `<div class="hz-card" onclick="window.location.href='marketplace-listing.html?id=${t._id}'" style="cursor:pointer"><div class="hz-card-top"><img src="${avatar}" alt="${t.name}"><div><h4>${t.name}</h4><span>${t.title || 'Wellness Practitioner'} • ${(t.specialties||[]).slice(0,2).join(', ')}</span><div class="hz-card-stars">${ratingStars} ${t.rating || 5.0}</div></div><span class="hz-card-match">${match}%</span></div><div class="hz-card-badges"><span>✓ Verified</span><span>${t.city || 'Global'}</span><span>${(t.specialties||[]).slice(0,1).join('')}</span></div><button class="hz-card-btn" onclick="event.stopPropagation();window.location.href='marketplace-listing.html?id=${t._id}'">View Profile</button></div>`;
+                const avatar = t.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.fullName)}&background=${color}&color=fff&size=56&bold=true`;
+                const ratingStars = '★'.repeat(Math.floor(t.rating)) + (t.rating % 1 >= 0.5 ? '★' : '☆');
+                return `<div class="hz-card" onclick="openTherapistDetail('${t._id}')" style="cursor:pointer"><div class="hz-card-top"><img src="${avatar}" alt="${t.fullName}"><div><h4>${t.fullName}</h4><span>${t.title} • ${(t.specializations||[]).slice(0,2).join(', ')}</span><div class="hz-card-stars">${ratingStars} ${t.rating}</div></div><span class="hz-card-match">${match}%</span></div><div class="hz-card-badges"><span>✓ Verified</span><span>${t.experienceYears} yrs</span><span>${(t.sessionTypes||[]).join(' • ')}</span></div><button class="hz-card-btn" onclick="event.stopPropagation();openBooking('${t._id}','${t.fullName.replace(/'/g,"\\'")}')">Request</button></div>`;
             }).join('');
         } else {
             document.getElementById('hzAllGrid').innerHTML = '';

@@ -84,6 +84,13 @@ const userSchema = new mongoose.Schema({
     rsvpEvents: [{ type: mongoose.Schema.Types.ObjectId, ref: 'UpcomingEvent' }],
     bookmarkedStories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Story' }],
 
+    // Music Preferences
+    musicPreferences: {
+        preferredCategory: { type: String, default: 'Sleep Music' },
+        customPlaylistUrl: { type: String, default: '' },
+        customPlaylistLabel: { type: String, default: '' }
+    },
+
     // Care Hub Progress
     careProgress: {
         selfCareCheckIns: { type: Number, default: 0 },

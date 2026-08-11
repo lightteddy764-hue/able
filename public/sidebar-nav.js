@@ -160,4 +160,17 @@
             if (e.key === 'Escape') { dropdown.style.display = 'none'; searchInput.blur(); }
         });
     });
+
+    // ===== MUSIC PLAYER — inject once on all authenticated pages =====
+    (function injectMusicPlayer() {
+        // Skip public pages
+        const publicPages = ['index.html', 'login.html', 'signup.html'];
+        if (publicPages.includes(currentPage)) return;
+        // Only inject if not already present
+        if (document.getElementById('mp-player-script')) return;
+        const script = document.createElement('script');
+        script.id  = 'mp-player-script';
+        script.src = '/music-player.js';
+        document.body.appendChild(script);
+    })();
 })();

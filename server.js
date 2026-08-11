@@ -198,9 +198,15 @@ app.get('/api/me/activity', authMiddleware, async (req, res) => {
 // Update profile
 app.put('/api/me', authMiddleware, async (req, res) => {
     try {
-        const allowed = ['name', 'phone', 'bio', 'avatar', 'wellnessGoals', 'preferredSessionType', 'preferredSchedule'];
+        const allowed = ['name', 'phone', 'bio', 'avatar', 'wellnessGoals', 'preferredSessionType', 'preferredSchedule',
+            'gender', 'dateOfBirth', 'hobbies', 'interests'];
         const updates = {};
         allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
+        
+        // Allow saving assessment from welcome setup
+        if (req.body.assessment) {
+            updates.assessment = req.body.assessment;
+        }
         // Validation
         if (updates.name && (updates.name.length < 2 || updates.name.length > 100)) return res.status(400).json({ error: 'Name must be 2-100 characters' });
         if (updates.phone && updates.phone.length > 20) return res.status(400).json({ error: 'Phone too long' });
@@ -213,6 +219,29 @@ app.put('/api/me', authMiddleware, async (req, res) => {
 });
 
 // Update user settings (notifications, privacy, appearance, wellness preferences)
+
+// ----- User: Get music preferences -----
+app.get('/api/music/preferences', authMiddleware, async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select('musicPreferences').lean();
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        res.json({ musicPreferences: user.musicPreferences || {} });
+    } catch (e) { res.status(500).json({ error: 'Server error' }); }
+});
+
+// ----- User: Update music preferences -----
+app.put('/api/music/preferences', authMiddleware, async (req, res) => {
+    try {
+        const { preferredCategory, customPlaylistUrl, customPlaylistLabel } = req.body;
+        const updates = {};
+        if (preferredCategory !== undefined) updates['musicPreferences.preferredCategory'] = preferredCategory;
+        if (customPlaylistUrl !== undefined) updates['musicPreferences.customPlaylistUrl'] = customPlaylistUrl;
+        if (customPlaylistLabel !== undefined) updates['musicPreferences.customPlaylistLabel'] = customPlaylistLabel;
+
+        const user = await User.findByIdAndUpdate(req.user.id, { $set: updates }, { new: true }).select('musicPreferences');
+        res.json({ message: 'Music preferences updated', musicPreferences: user.musicPreferences });
+    } catch (e) { res.status(500).json({ error: 'Server error' }); }
+});
 app.put('/api/me/settings', authMiddleware, async (req, res) => {
     try {
         const { notifications, privacy, appearance, wellnessGoals, preferredSessionType, preferredSchedule } = req.body;

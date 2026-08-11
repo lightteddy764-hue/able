@@ -9,7 +9,7 @@ if (loginForm) {
 // Signup Form Handler - Multi-Step
 const signupForm = document.getElementById('signupForm');
 let currentStep = 1;
-const totalSteps = 4;
+const totalSteps = 2;
 
 if (signupForm) {
     signupForm.addEventListener('submit', handleSignup);
@@ -130,14 +130,12 @@ function updateStepHeader() {
     
     const titles = {
         1: 'Personal Information',
-        2: 'Wellness Assessment',
-        3: 'Create Password'
+        2: 'Create Your Password'
     };
     
     const descriptions = {
         1: "Let's start with your basic details",
-        2: 'Help us understand your wellness needs (WHODAS 2.0)',
-        3: 'Secure your account with a strong password'
+        2: 'Secure your account with a strong password'
     };
     
     if (stepTitle) stepTitle.textContent = titles[currentStep];
@@ -220,6 +218,8 @@ function handleLogin(e) {
             localStorage.setItem('severityLevel', data.user.assessment.severityLevel || '');
             localStorage.setItem('whodasScore', data.user.assessment.whodasScore || 0);
         }
+        // NOTE: onboarding flags (able_new_user, able_tour_done, able_needs_setup)
+        // are set ONLY at signup — never modified on login so the tour never re-runs.
         showNotification('Login successful!', 'success');
         // Redirect back to the page they were trying to visit, or default to dashboard
         const params = new URLSearchParams(window.location.search);
@@ -236,51 +236,28 @@ function handleLogin(e) {
 // ===== Signup Function =====
 function handleSignup(e) {
     e.preventDefault();
-    
-    // Final validation for step 4
-    if (!validateStep(4)) {
-        return;
-    }
-    
+
+    // Validate the current (final) step
+    if (!validateStep(2)) return;
+
     const formData = new FormData(e.target);
     const firstName = formData.get('firstName');
-    const lastName = formData.get('lastName');
-    const email = formData.get('email');
-    const age = formData.get('age');
-    const phone = formData.get('phone');
-    const password = formData.get('password');
+    const lastName  = formData.get('lastName');
+    const email     = formData.get('email');
+    const age       = formData.get('age');
+    const phone     = formData.get('phone');
+    const password  = formData.get('password');
     const confirmPassword = formData.get('confirmPassword');
-    const terms = formData.get('terms');
+    const terms     = formData.get('terms');
 
-    // Calculate WHODAS score
-    let whodasScore = 0;
-    for (let i = 1; i <= 10; i++) {
-        const value = formData.get(`whodas_q${i}`);
-        whodasScore += parseInt(value || 0);
-    }
-    
-    // Total possible score is 40 (10 questions * 4 max score)
-    const severityPercentage = (whodasScore / 40) * 100;
-    
-    // Determine severity level
-    let severityLevel = 'mild';
-    if (severityPercentage >= 60) {
-        severityLevel = 'severe';
-    } else if (severityPercentage >= 30) {
-        severityLevel = 'moderate';
-    }
-
-    // Additional validations
     if (password.length < 8) {
         showNotification('Password must be at least 8 characters', 'error');
         return;
     }
-
     if (password !== confirmPassword) {
         showNotification('Passwords do not match', 'error');
         return;
     }
-
     if (!terms) {
         showNotification('Please accept the Terms of Service', 'error');
         return;
@@ -290,43 +267,20 @@ function handleSignup(e) {
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const originalText = submitBtn.textContent;
     submitBtn.innerHTML = `
-        <svg style="width: 20px; height: 20px; animation: spin 1s linear infinite;" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg style="width:20px;height:20px;animation:spin 1s linear infinite;" viewBox="0 0 24 24" fill="none">
             <path d="M12 2V6M12 18V22M6 12H2M22 12H18M19.07 19.07L16.24 16.24M19.07 4.93L16.24 7.76M4.93 19.07L7.76 16.24M4.93 4.93L7.76 7.76" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        Creating Account...
-    `;
+        </svg> Creating Account...`;
     submitBtn.disabled = true;
-    
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-    `;
-    if (!document.querySelector('#spin-animation')) {
-        style.id = 'spin-animation';
-        document.head.appendChild(style);
-    }
 
-    // Simulate API call (replace with actual API call)
+    const style = document.createElement('style');
+    style.textContent = '@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }';
+    if (!document.querySelector('#spin-animation')) { style.id = 'spin-animation'; document.head.appendChild(style); }
+
     setTimeout(() => {
-        // Call actual API
         fetch('/api/signup', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: `${firstName} ${lastName}`,
-                email,
-                password,
-                gender: formData.get('gender') || '',
-                dateOfBirth: formData.get('dateOfBirth') || undefined,
-                hobbies: [...document.querySelectorAll('#hobbyChips .hobby-chip.selected')].map(c => c.dataset.v),
-                interests: [...document.querySelectorAll('#interestChips .hobby-chip.selected')].map(c => c.dataset.v),
-                whodasScore,
-                severityLevel,
-                whodasAnswers: {}
-            })
+            body: JSON.stringify({ name: `${firstName} ${lastName}`, email, password, age, phone })
         })
         .then(res => res.json())
         .then(data => {
@@ -336,17 +290,18 @@ function handleSignup(e) {
                 submitBtn.disabled = false;
                 return;
             }
-            // Store token and user data
             localStorage.setItem('token', data.token);
             localStorage.setItem('userName', data.user.name);
             localStorage.setItem('userEmail', data.user.email);
-            localStorage.setItem('severityLevel', severityLevel);
-            localStorage.setItem('whodasScore', whodasScore);
+            // Flag: new user needs welcome setup + tour
+            localStorage.setItem('able_new_user', 'true');
+            localStorage.setItem('able_needs_setup', 'true'); // triggers in-app setup modal
+            localStorage.removeItem('able_tour_done');
 
-            showNotification('Account created successfully!', 'success');
+            showNotification('Account created! Setting up your profile...', 'success');
             setTimeout(() => { window.location.href = 'dashboard.html'; }, 1000);
         })
-        .catch(err => {
+        .catch(() => {
             showNotification('Connection error. Please try again.', 'error');
             submitBtn.textContent = originalText;
             submitBtn.disabled = false;

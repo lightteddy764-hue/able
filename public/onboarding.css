@@ -1,0 +1,306 @@
+/* =============================================
+   ABLE Onboarding Tour — Premium Styles
+   obt = Onboarding Tour prefix
+   ============================================= */
+
+/* --- Overlay (transparent click-blocker only — darkness is on the spotlight) --- */
+.obt-overlay {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    z-index: 99996;
+    pointer-events: all;
+}
+
+@keyframes obt-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* --- Spotlight — transparent center, dark vignette via box-shadow --- */
+.obt-spotlight {
+    position: fixed;
+    z-index: 99997;
+    border-radius: 16px;
+    pointer-events: none;
+    background: transparent;
+    /* The huge box-shadow IS the dark overlay — the center stays bright */
+    box-shadow:
+        0 0 0 9999px rgba(8, 8, 18, 0.80),
+        0 0 0 3px rgba(230, 126, 34, 0.9),
+        0 0 0 6px rgba(230, 126, 34, 0.18),
+        0 0 40px 6px rgba(230, 126, 34, 0.45);
+    transition: left   0.42s cubic-bezier(0.4, 0, 0.2, 1),
+                top    0.42s cubic-bezier(0.4, 0, 0.2, 1),
+                width  0.42s cubic-bezier(0.4, 0, 0.2, 1),
+                height 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: obt-glow-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes obt-glow-pulse {
+    0%, 100% {
+        box-shadow:
+            0 0 0 9999px rgba(8, 8, 18, 0.80),
+            0 0 0 3px rgba(230, 126, 34, 0.9),
+            0 0 0 6px rgba(230, 126, 34, 0.18),
+            0 0 40px 6px rgba(230, 126, 34, 0.45);
+    }
+    50% {
+        box-shadow:
+            0 0 0 9999px rgba(8, 8, 18, 0.80),
+            0 0 0 3px rgba(230, 126, 34, 1),
+            0 0 0 8px rgba(230, 126, 34, 0.25),
+            0 0 60px 10px rgba(230, 126, 34, 0.65);
+    }
+}
+
+.obt-spotlight::before,
+.obt-spotlight::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: #E67E22;
+    border-style: solid;
+}
+.obt-spotlight::before {
+    top: -4px;
+    left: -4px;
+    border-width: 3px 0 0 3px;
+    border-radius: 4px 0 0 0;
+}
+.obt-spotlight::after {
+    bottom: -4px;
+    right: -4px;
+    border-width: 0 3px 3px 0;
+    border-radius: 0 0 4px 0;
+}
+
+/* --- Tooltip Card --- */
+.obt-tooltip {
+    position: fixed;
+    z-index: 99999;
+    width: 340px;
+    background: linear-gradient(145deg, #ffffff 0%, #fffaf5 100%);
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.35),
+        0 0 0 1px rgba(230, 126, 34, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+    pointer-events: all;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    animation: obt-tooltip-appear 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes obt-tooltip-appear {
+    from { opacity: 0; transform: scale(0.85) translateY(12px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.obt-tooltip.obt-center {
+    border-top: 4px solid #E67E22;
+    text-align: center;
+    width: min(420px, 92vw);
+}
+.obt-tooltip.obt-center .obt-footer {
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+}
+.obt-tooltip.obt-center .obt-nav-btns {
+    justify-content: center;
+}
+.obt-tooltip.obt-center .obt-dots {
+    justify-content: center;
+}
+
+.obt-welcome-icon {
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(135deg, #E67E22, #F59E0B);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    margin: 0 auto 16px;
+    box-shadow: 0 8px 24px rgba(230, 126, 34, 0.4);
+}
+
+/* --- Header --- */
+.obt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.obt-step-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #E67E22;
+    background: rgba(230, 126, 34, 0.1);
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+.obt-close {
+    background: none;
+    border: none;
+    color: #9CA3AF;
+    cursor: pointer;
+    font-size: 13px;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.obt-close:hover {
+    background: #F3F4F6;
+    color: #374151;
+}
+
+/* --- Title & Desc --- */
+.obt-title {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0 0 7px 0;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.obt-desc {
+    font-size: 13.5px;
+    color: #4B5563;
+    line-height: 1.65;
+    margin: 0 0 15px 0;
+}
+
+/* --- Dots --- */
+.obt-dots {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 18px;
+    align-items: center;
+}
+
+.obt-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #E5E7EB;
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+}
+
+.obt-dot.obt-dot-active {
+    width: 22px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #E67E22, #F59E0B);
+}
+
+/* --- Footer --- */
+.obt-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.obt-nav-btns {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.obt-skip-btn {
+    background: none;
+    border: none;
+    color: #9CA3AF;
+    cursor: pointer;
+    font-size: 12.5px;
+    padding: 6px 4px;
+    font-family: inherit;
+    transition: color 0.2s;
+    white-space: nowrap;
+}
+.obt-skip-btn:hover { color: #6B7280; text-decoration: underline; }
+
+.obt-back-btn {
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    color: #374151;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    transition: all 0.2s;
+}
+.obt-back-btn:hover {
+    background: #F3F4F6;
+    border-color: #D1D5DB;
+    transform: translateX(-1px);
+}
+
+.obt-next-btn {
+    background: linear-gradient(135deg, #E67E22 0%, #F59E0B 100%);
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 20px;
+    border-radius: 10px;
+    font-family: inherit;
+    transition: all 0.22s;
+    box-shadow: 0 4px 14px rgba(230, 126, 34, 0.38);
+    letter-spacing: 0.01em;
+}
+.obt-next-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(230, 126, 34, 0.52);
+}
+.obt-next-btn.obt-finish {
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.38);
+}
+.obt-next-btn.obt-finish:hover {
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.52);
+}
+
+/* Tooltip pointer arrows */
+.obt-arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border: 9px solid transparent;
+}
+.obt-arrow.obt-arrow-left  { right: 100%; top: 50%; transform: translateY(-50%); border-right-color: #ffffff; }
+.obt-arrow.obt-arrow-right { left:  100%; top: 50%; transform: translateY(-50%); border-left-color:  #ffffff; }
+.obt-arrow.obt-arrow-top   { bottom: 100%; left: 50%; transform: translateX(-50%); border-bottom-color: #ffffff; }
+.obt-arrow.obt-arrow-bottom { top: 100%; left: 50%; transform: translateX(-50%);  border-top-color: #ffffff; }
+
+/* --- Mobile --- */
+@media (max-width: 600px) {
+    .obt-tooltip {
+        width: calc(100vw - 24px) !important;
+        left: 12px !important;
+        bottom: 20px !important;
+        top: auto !important;
+        transform: none !important;
+        border-radius: 18px;
+    }
+    .obt-spotlight { border-radius: 12px; }
+    .obt-title { font-size: 15px; }
+    .obt-arrow { display: none; }
+}

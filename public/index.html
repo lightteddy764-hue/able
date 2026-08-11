@@ -514,29 +514,31 @@
             <h2 class="section-title">Meet Our <span class="gradient-text">Licensed Professionals</span></h2>
             <p class="section-subtitle">World-class therapists passionate about guiding you on your path to wellness</p>
             <div class="therapists-grid" id="lp-therapists-grid">
-                <div style="grid-column:1/-1;text-align:center;padding:2rem;color:#6B7280">Loading featured professionals...</div>
+                <div class="therapist-showcase">
+                    <img src="https://ui-avatars.com/api/?name=Dr+Sarah+Wilson&background=E67E22&color=fff&size=120" alt="Dr. Sarah Wilson">
+                    <h4>Dr. Sarah Wilson</h4>
+                    <span class="ts-role">Clinical Psychologist</span>
+                    <span class="ts-exp">12 Years Experience</span>
+                </div>
+                <div class="therapist-showcase">
+                    <img src="https://ui-avatars.com/api/?name=Dr+James+Chen&background=10B981&color=fff&size=120" alt="Dr. James Chen">
+                    <h4>Dr. James Chen</h4>
+                    <span class="ts-role">Psychiatrist, MD</span>
+                    <span class="ts-exp">18 Years Experience</span>
+                </div>
+                <div class="therapist-showcase">
+                    <img src="https://ui-avatars.com/api/?name=Dr+Priya+Sharma&background=8B5CF6&color=fff&size=120" alt="Dr. Priya Sharma">
+                    <h4>Dr. Priya Sharma</h4>
+                    <span class="ts-role">Licensed Clinical Social Worker</span>
+                    <span class="ts-exp">15 Years Experience</span>
+                </div>
+                <div class="therapist-showcase">
+                    <img src="https://ui-avatars.com/api/?name=Dr+Amara+Johnson&background=3B82F6&color=fff&size=120" alt="Dr. Amara Johnson">
+                    <h4>Dr. Amara Johnson</h4>
+                    <span class="ts-role">Family Therapist, PhD</span>
+                    <span class="ts-exp">8 Years Experience</span>
+                </div>
             </div>
-            <script>
-            document.addEventListener('DOMContentLoaded', async () => {
-                try {
-                    const res = await fetch('/api/wellness-practitioners?featured=true&limit=4');
-                    const data = await res.json();
-                    if (data.practitioners && data.practitioners.length > 0) {
-                        const colors = ['#E67E22','#10B981','#8B5CF6','#3B82F6'];
-                        document.getElementById('lp-therapists-grid').innerHTML = data.practitioners.map((t, i) => {
-                            const c = colors[i % colors.length];
-                            const avatar = t.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name)}&background=${c.substring(1)}&color=fff&size=120&bold=true`;
-                            return `<div class="therapist-showcase">
-                                <img src="${avatar}" alt="${t.name}">
-                                <h4>${t.name}</h4>
-                                <span class="ts-role">${t.title || 'Wellness Practitioner'}</span>
-                                <span class="ts-exp">${(t.specialties || []).slice(0, 2).join(' • ')}</span>
-                            </div>`;
-                        }).join('');
-                    }
-                } catch(e) { console.error('Failed to load professionals', e); }
-            });
-            </script>
             <div class="section-cta"><a href="healing-zone.html" class="btn-primary-lg">View All Therapists</a></div>
         </div>
     </section>

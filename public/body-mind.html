@@ -62,21 +62,6 @@
                 <div class="bm-sessions-grid" id="bmSessions"><div class="bm-skeleton" style="height:150px;border-radius:12px"></div></div>
             </section>
 
-            <!-- Therapy Categories (live from DB) -->
-            <section class="bm-section" id="therapyCatsSection">
-                <div class="bm-sec-header-graphic" style="margin-bottom:1.2rem">
-                    <h2 class="bm-sec-title">🌿 Explore Healing Therapies</h2>
-                    <p style="color:#6B7280;font-size:0.92rem;margin-top:0.25rem">25 modalities — all real practitioners, sourced globally</p>
-                </div>
-                <!-- Search & Filter row -->
-                <div style="display:flex;gap:0.75rem;margin-bottom:1.2rem;flex-wrap:wrap">
-                    <input type="text" id="therapySearch" placeholder="Search therapies..." oninput="filterTherapyCards()"
-                        style="flex:1;min-width:180px;padding:0.6rem 1rem;border-radius:10px;border:1.5px solid #E5E7EB;font-size:0.9rem;outline:none">
-                    <div id="therapyPills" style="display:flex;gap:0.5rem;flex-wrap:wrap"></div>
-                </div>
-                <div class="bm-sessions-grid" id="therapyCatsGrid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))"></div>
-            </section>
-
             <!-- Habit Tracker -->
             <section class="bm-section">
                 <div class="bm-sec-header-graphic">
@@ -112,17 +97,10 @@
     function scrollToEl(id) { document.getElementById(id)?.scrollIntoView({ behavior:'smooth' }); }
     function showToast(msg) { const t = document.getElementById('bmToast'); t.textContent = msg; t.style.opacity = '1'; t.style.transform = 'translateY(0)'; setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(10px)'; }, 3000); }
 
-    let allTherapyCategories = [];
-
     async function loadPage() {
         try {
-            const [bodyRes, therapyRes] = await Promise.all([
-                fetch('/api/body-mind'),
-                fetch('/api/therapy-categories')
-            ]);
-            pageData = await bodyRes.json();
-            const therapyData = await therapyRes.json();
-            allTherapyCategories = therapyData.categories || [];
+            const res = await fetch('/api/body-mind');
+            pageData = await res.json();
             if (token) {
                 const pRes = await fetch('/api/body-mind/progress', { headers: { 'Authorization': 'Bearer ' + token } });
                 if (pRes.ok) userProgress = await pRes.json();
@@ -130,47 +108,7 @@
                 document.getElementById('bmGuestPrompt').style.display = 'block';
             }
             render();
-            renderTherapyCategories(allTherapyCategories);
         } catch(e) { console.error(e); }
-    }
-
-    function renderTherapyCategories(cats) {
-        const grid = document.getElementById('therapyCatsGrid');
-        if (!cats.length) { grid.innerHTML = '<p style="color:#9CA3AF">Loading therapies...</p>'; return; }
-        grid.innerHTML = cats.map(c => `
-            <div class="bm-session" style="background:#fff;border:1.5px solid #F3F4F6;box-shadow:0 2px 12px rgba(0,0,0,0.06);cursor:default;position:relative;overflow:visible" onclick="openTherapyDetail('${c.slug}')">
-                <div class="bm-sess-body" style="padding:1.2rem;display:flex;flex-direction:column;gap:0.5rem">
-                    <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.2rem">
-                        <span style="font-size:1.8rem">${c.icon}</span>
-                        <h4 style="font-size:1rem;font-weight:700;color:#1F2937;margin:0">${c.name}</h4>
-                    </div>
-                    <p style="font-size:0.82rem;color:#6B7280;line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${c.description}</p>
-                    <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-top:0.3rem">
-                        ${(c.subCategories||[]).slice(0,3).map(s=>`<span style="background:#F0FDF4;color:#16A34A;font-size:0.72rem;padding:2px 8px;border-radius:20px;border:1px solid #BBF7D0">${s}</span>`).join('')}
-                        ${c.subCategories&&c.subCategories.length>3?`<span style="background:#F9FAFB;color:#9CA3AF;font-size:0.72rem;padding:2px 8px;border-radius:20px">+${c.subCategories.length-3} more</span>`:''}
-                    </div>
-                    <a href="marketplace.html?specialty=${encodeURIComponent(c.name.split('(')[0].trim())}" 
-                        onclick="event.stopPropagation()" 
-                        style="margin-top:0.5rem;display:inline-flex;align-items:center;gap:0.3rem;font-size:0.82rem;font-weight:600;color:#E67E22;text-decoration:none">
-                        Find a Practitioner →
-                    </a>
-                </div>
-            </div>
-        `).join('');
-    }
-
-    function filterTherapyCards() {
-        const q = document.getElementById('therapySearch').value.toLowerCase();
-        const filtered = q ? allTherapyCategories.filter(c =>
-            c.name.toLowerCase().includes(q) ||
-            (c.subCategories||[]).some(s => s.toLowerCase().includes(q)) ||
-            c.description.toLowerCase().includes(q)
-        ) : allTherapyCategories;
-        renderTherapyCategories(filtered);
-    }
-
-    function openTherapyDetail(slug) {
-        window.location.href = `marketplace.html?specialty=${encodeURIComponent(slug)}`;
     }
 
     function render() {
