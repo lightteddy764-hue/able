@@ -335,17 +335,22 @@
                 }
             })
         })
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+            if (!r.ok) throw new Error('Server error: ' + r.status);
+            return r.json();
+        })
         .then(function () {
             localStorage.setItem('severityLevel', severity);
             localStorage.setItem('whodasScore', score);
             localStorage.removeItem('able_needs_setup');
             renderScreen(3);
         })
-        .catch(function () {
-            // Fail silently — still proceed so user isn't stuck
-            localStorage.removeItem('able_needs_setup');
-            renderScreen(3);
+        .catch(function (err) {
+            // Show error to user — do NOT silently proceed, their data wasn't saved
+            btn.textContent = 'Complete Setup';
+            btn.disabled = false;
+            showSetupError('Could not save your profile. Please check your connection and try again.');
+            console.error('[ABLE Setup] API save failed:', err);
         });
     }
 

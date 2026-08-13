@@ -178,5 +178,20 @@
 
     <script src="chatbot.js"></script>
     <script src="auth.js"></script>
+    <script>
+        // Fix: Intercept Enter key on Step 1 fields so it advances to Step 2
+        // instead of triggering native form submit and bypassing validation.
+        document.getElementById('signupForm').addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            const activeStep = document.querySelector('.form-step.active');
+            if (!activeStep) return;
+            const step = parseInt(activeStep.dataset.step, 10);
+            if (step === 1) {
+                e.preventDefault();
+                var nextBtn = document.querySelector('.btn-next');
+                if (nextBtn) nextBtn.click();
+            }
+        });
+    </script>
 </body>
 </html>

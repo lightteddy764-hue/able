@@ -258,6 +258,7 @@
     }
 
     // ── Load tracks ───────────────────────────────────────────────
+    let _loadReqId = 0; // increments on each new request to cancel stale ones
     async function loadCategory(cat) {
         if (loadingCat) return;
         loadingCat    = true;
@@ -267,6 +268,7 @@
         setTracklistHTML('<div class="mp-loading">🎵 Loading tracks…</div>');
         updateCatLabel(cat);
 
+        const reqId = ++_loadReqId; // capture this request's unique ID
         let loaded = false;
 
         // Try Jamendo first
@@ -275,6 +277,8 @@
             const url = `${JAMENDO_API}?client_id=${JAMENDO_CLIENT}&format=json&limit=10&search=${q}&audioformat=mp31&imagesize=200&order=popularity_total`;
             const res  = await fetch(url);
             const data = await res.json();
+            // If a newer request was fired while we were awaiting, discard this result
+            if (reqId !== _loadReqId) { loadingCat = false; return; }
             if (data.results && data.results.length) {
                 tracks = data.results.map(t => ({
                     id: t.id, title: t.name, artist: t.artist_name,
@@ -285,6 +289,9 @@
                 loaded = true;
             }
         } catch (_) { /* fall through to fallback */ }
+
+        // If a newer request fired during the catch block, bail out
+        if (reqId !== _loadReqId) { loadingCat = false; return; }
 
         // Fallback to bundled tracks
         if (!loaded) {
