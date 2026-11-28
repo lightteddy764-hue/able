@@ -22,7 +22,7 @@
             <button class="menu-toggle" id="menuToggle"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12H21M3 6H21M3 18H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="search-bar"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="text" placeholder="Search therapists, resources, articles... (⌘K)"></div>
             <div class="topbar-actions">
-                <button class="icon-button"><svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="notification-badge">3</span></button>
+                <button class="icon-button" onclick="window.location.href='wearables.html'" title="Watch & Notifications"><svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="notification-badge" id="notifBadge" style="display:none">0</span></button>
                 <div class="user-profile"><img src="https://ui-avatars.com/api/?name=John+Doe&background=E67E22&color=fff" alt="User"><div class="user-info"><span class="user-name" id="dashUserName">John Doe</span><span class="user-role">Wellness Seeker</span></div></div>
             </div>
         </header>
@@ -47,8 +47,8 @@
             <!-- Greeting + Hero -->
             <div class="dp-hero" id="tourHero">
                 <div class="dp-hero-left">
-                    <h1 id="dpGreeting">Good Morning, John 👋</h1>
-                    <p>Your mental wellness score improved <strong>12%</strong> this week. Keep building healthy habits.</p>
+                    <h1 id="dpGreeting">Good Morning 👋</h1>
+                    <p id="dpHeroSubtitle">Track your mood, biometrics, and daily wellness habits in one place.</p>
                     <div class="dp-hero-metrics">
                         <div class="dp-metric"><span class="dp-metric-val" id="metricWellness">—</span><span class="dp-metric-lbl">Wellness Score</span></div>
                         <div class="dp-metric"><span class="dp-metric-val" id="metricStreak">0 🔥</span><span class="dp-metric-lbl">Day Streak</span></div>
@@ -120,6 +120,17 @@
                     <a href="signup.html" class="dp-action"><svg viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Take Assessment</span></a>
                     <a href="community.html" class="dp-action"><svg viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/></svg><span>Join Community</span></a>
                     <a href="body-mind.html" class="dp-action"><svg viewBox="0 0 24 24" fill="none"><path d="M22 12H18L15 21L9 3L6 12H2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Start Meditation</span></a>
+                </div>
+            </div>
+
+            <!-- Watch & Mind-Body Biometrics Summary -->
+            <div class="dp-card" id="wearableSummaryCard" style="margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+                <div>
+                    <h3 class="dp-card-title" style="margin-bottom:0.3rem">⌚ Watch & Mind-Body Biometrics</h3>
+                    <p id="dpWearableText" style="font-size:0.85rem;color:#6B7280;margin:0">Connect Apple Watch, Android Health Connect, Fitbit, Garmin, or ABLE Watch for live HR, HRV, sleep & AQI insights.</p>
+                </div>
+                <div id="dpWearableStats" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+                    <a href="wearables.html" class="dp-onboard-btn" style="text-decoration:none">Open Watch Hub →</a>
                 </div>
             </div>
 
@@ -214,12 +225,8 @@
             <div class="dp-two-col">
                 <div class="dp-card wellness-journey-card" id="tourJourney">
                     <h3 class="dp-card-title">Wellness Journey</h3>
-                    <div class="dp-timeline journey-timeline">
-                        <div class="dp-tl-item done"><div class="dp-tl-dot"></div><span>Assessment Complete</span></div>
-                        <div class="dp-tl-item done"><div class="dp-tl-dot"></div><span>Wellness Profile Created</span></div>
-                        <div class="dp-tl-item"><div class="dp-tl-dot"></div><span>First Therapy Session</span></div>
-                        <div class="dp-tl-item"><div class="dp-tl-dot"></div><span>Community Joined</span></div>
-                        <div class="dp-tl-item"><div class="dp-tl-dot"></div><span>30-Day Milestone</span></div>
+                    <div class="dp-timeline journey-timeline" id="journeyTimeline">
+                        <div class="dp-tl-item"><div class="dp-tl-dot"></div><span>Loading journey...</span></div>
                     </div>
                     <img src="/images/wellness-journey-path.svg" alt="" class="dashboard-graphic journey-graphic">
                 </div>
@@ -238,9 +245,9 @@
                 <div class="community-content">
                     <h3 class="dp-card-title">Community Highlights</h3>
                     <div class="dp-community-stats">
-                        <div class="dp-cm-stat"><span class="dp-cm-num">125</span><span>Discussions</span></div>
-                        <div class="dp-cm-stat"><span class="dp-cm-num">23</span><span>Stories</span></div>
-                        <div class="dp-cm-stat"><span class="dp-cm-num">18</span><span>Events</span></div>
+                        <div class="dp-cm-stat"><span class="dp-cm-num" id="cmDiscussions">--</span><span>Discussions</span></div>
+                        <div class="dp-cm-stat"><span class="dp-cm-num" id="cmStories">--</span><span>Stories</span></div>
+                        <div class="dp-cm-stat"><span class="dp-cm-num" id="cmEvents">--</span><span>Events</span></div>
                     </div>
                     <div class="dp-trending">
                         <h4 class="dp-trending-title">Trending Today</h4>
@@ -298,6 +305,62 @@
             document.getElementById('metricStreak').textContent = data.user.streak + ' 🔥';
             document.getElementById('metricTasks').textContent = data.tasksCompleted + '/' + data.totalTasks;
             document.getElementById('metricSessions').textContent = data.user.sessionsBooked || 0;
+
+            // Dynamic notification badge
+            const notifBadge = document.getElementById('notifBadge');
+            if (notifBadge) {
+                const nCount = Number(data.unreadNotifications) || 0;
+                notifBadge.textContent = nCount;
+                notifBadge.style.display = nCount > 0 ? 'flex' : 'none';
+            }
+
+            // Dynamic hero subtitle
+            const heroSub = document.getElementById('dpHeroSubtitle');
+            if (heroSub) {
+                const t = Number(data.wellnessTrendPct) || 0;
+                if (t > 0) heroSub.innerHTML = `Your mood trend improved <strong>${t}%</strong> this week. Keep building healthy habits.`;
+                else if (t < 0) heroSub.innerHTML = `Your mood trend dipped <strong>${Math.abs(t)}%</strong> this week. Let's take gentle steps today.`;
+                else heroSub.textContent = 'Log your daily mood and sync your wearable to track Mind-Body trends.';
+            }
+
+            // Dynamic community stats
+            if (data.communityStats) {
+                const dEl = document.getElementById('cmDiscussions');
+                const sEl = document.getElementById('cmStories');
+                const eEl = document.getElementById('cmEvents');
+                if (dEl) dEl.textContent = data.communityStats.discussions ?? 0;
+                if (sEl) sEl.textContent = data.communityStats.stories ?? 0;
+                if (eEl) eEl.textContent = data.communityStats.events ?? 0;
+            }
+
+            // Dynamic Wellness Journey timeline
+            const jt = document.getElementById('journeyTimeline');
+            if (jt) {
+                const steps = [
+                    { label: 'Assessment Complete', done: Boolean(data.user?.assessmentCompleted) },
+                    { label: 'Wellness Profile Created', done: Boolean(data.user?.gender) },
+                    { label: 'Wearable Connected', done: Boolean(data.wearableSummary?.connected) },
+                    { label: 'First Therapy Session', done: (data.user?.sessionsBooked || 0) > 0 },
+                    { label: 'Community Joined', done: (data.user?.joinedCirclesCount || 0) > 0 },
+                    { label: '30-Day Milestone', done: (data.user?.streak || 0) >= 30 }
+                ];
+                jt.innerHTML = steps.map(s => `<div class="dp-tl-item ${s.done ? 'done' : ''}"><div class="dp-tl-dot"></div><span>${s.label}</span></div>`).join('');
+            }
+
+            // Wearable Summary Card
+            const ws = data.wearableSummary || {};
+            const wText = document.getElementById('dpWearableText');
+            const wStats = document.getElementById('dpWearableStats');
+            if (wText && wStats && ws.mindBodyScore != null) {
+                wText.innerHTML = `<strong>${escHtml(ws.deviceName || 'Wearable')}</strong>${ws.isDemoData ? ' <span style="font-size:0.72rem;background:#FEF3C7;color:#92400E;padding:0.1rem 0.45rem;border-radius:999px">Demo</span>' : ''} · ${ws.topRecommendation ? escHtml(ws.topRecommendation.title) : 'Synced & active'}`;
+                wStats.innerHTML = `
+                    <div style="text-align:center;padding:0.35rem 0.7rem;background:#FDF2E9;border-radius:10px"><strong style="color:#E67E22;font-size:1.1rem;display:block">${ws.mindBodyScore}</strong><span style="font-size:0.68rem;color:#6B7280">Mind-Body</span></div>
+                    <div style="text-align:center;padding:0.35rem 0.7rem;background:#F3F4F6;border-radius:10px"><strong style="font-size:1rem;display:block">${ws.heartRate ?? '--'}</strong><span style="font-size:0.68rem;color:#6B7280">BPM</span></div>
+                    <div style="text-align:center;padding:0.35rem 0.7rem;background:#F3F4F6;border-radius:10px"><strong style="font-size:1rem;display:block">${ws.hrvMs ?? '--'} ms</strong><span style="font-size:0.68rem;color:#6B7280">HRV</span></div>
+                    <div style="text-align:center;padding:0.35rem 0.7rem;background:#F3F4F6;border-radius:10px"><strong style="font-size:1rem;display:block">${(ws.steps ?? 0).toLocaleString()}</strong><span style="font-size:0.68rem;color:#6B7280">Steps</span></div>
+                    <a href="wearables.html" class="dp-onboard-btn" style="text-decoration:none">${ws.stressSpikeDetected ? '⚡ Reset Stress →' : 'View Details →'}</a>
+                `;
+            }
             
             // Today's mood
             if (data.todayMood) {

@@ -60,8 +60,36 @@ const userSchema = new mongoose.Schema({
     // Subscription
     plan: { type: String, enum: ['free', 'premium', 'enterprise'], default: 'free' },
     planExpiresAt: { type: Date },
+    subscription: {
+        planId: { type: String, enum: ['free', 'premium_monthly', 'annual_watch'], default: 'free' },
+        billingCycle: { type: String, enum: ['none', 'monthly', 'annual'], default: 'none' },
+        watchIncluded: { type: Boolean, default: false },
+        paymentProvider: { type: String, default: '' },
+        lastPaymentId: { type: String, default: '' },
+        autoRenew: { type: Boolean, default: false }
+    },
     isBlocked: { type: Boolean, default: false },
     status: { type: String, enum: ['active', 'deactivated', 'deleted'], default: 'active' },
+
+    // Wearable & Biometric Integration
+    wearable: {
+        connected: { type: Boolean, default: false },
+        primaryProvider: { type: String, default: '' },
+        deviceName: { type: String, default: '' },
+        partnerDevices: [{ type: String }],
+        permissions: {
+            heartRate: { type: Boolean, default: true },
+            hrv: { type: Boolean, default: true },
+            sleep: { type: Boolean, default: true },
+            steps: { type: Boolean, default: true },
+            spo2: { type: Boolean, default: true },
+            environment: { type: Boolean, default: true }
+        },
+        consentAcceptedAt: { type: Date },
+        lastSyncAt: { type: Date },
+        dailyStepGoal: { type: Number, default: 8000 },
+        waterGoalMl: { type: Number, default: 2500 }
+    },
     
     // Activity
     streak: { type: Number, default: 0 },

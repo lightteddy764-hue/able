@@ -20,6 +20,7 @@
         { href: 'dashboard.html', label: 'Dashboard', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="2"/><path d="M9 22V12h6v10" stroke="currentColor" stroke-width="2"/>' },
 
         // Wellness services
+        { href: 'wearables.html', label: 'Watch & Health', icon: '<rect x="7" y="6" width="10" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M9 6V3h6v3M9 18v3h6v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 12h1.5l1-2 1 4 1-2H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' },
         { href: 'healing-zone.html', label: 'Healing Zone', icon: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" stroke="currentColor" stroke-width="2"/>' },
         { href: 'body-mind.html', label: 'Body-Mind', icon: '<path d="M22 12H18L15 21L9 3L6 12H2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
         { href: 'self-care.html', label: 'Self-Care', icon: '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" stroke="currentColor" stroke-width="2"/><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
@@ -97,6 +98,7 @@
     // ===== GLOBAL SEARCH (works on all pages) =====
     const searchData = [
         { title: 'Dashboard', desc: 'Your wellness home', url: 'dashboard.html', tags: 'home overview stats mood' },
+        { title: 'Watch & Health', desc: 'Smartwatch biometrics, Mind-Body Score & AQI', url: 'wearables.html', tags: 'watch wearable hr hrv sleep steps glucose bp aqi' },
         { title: 'Healing Zone', desc: 'Find therapists & book sessions', url: 'healing-zone.html', tags: 'therapist session book counselor professional' },
         { title: 'Body-Mind', desc: 'Yoga, nutrition, breathing', url: 'body-mind.html', tags: 'yoga breathing nutrition exercise meditation body mind' },
         { title: 'Self-Care', desc: 'Daily check-ins & wellness tools', url: 'self-care.html', tags: 'checkin mood tools routine journal selfcare' },

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watch & Biometrics Hub - ABLE</title>
+    <link rel="stylesheet" href="dashboard-styles.css">
+    <link rel="stylesheet" href="wearables.css">
+    <link rel="stylesheet" href="/loader.css">
+</head>
+<body>
+    <script src="/loader.js"></script>
+    <div id="sidebar"></div>
+    <script src="sidebar-nav.js"></script>
+
+    <div class="main-content">
+        <header class="topbar">
+            <button class="menu-toggle" id="menuToggle"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12H21M3 6H21M3 18H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="search-bar"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="text" placeholder="Search watch metrics, features... (⌘K)"></div>
+            <div class="topbar-actions">
+                <div class="user-profile"><img src="https://ui-avatars.com/api/?name=User&background=E67E22&color=fff" alt="User"><div class="user-info"><span class="user-name">User</span><span class="user-role">Wellness Seeker</span></div></div>
+            </div>
+        </header>
+
+        <main class="dashboard-content wr-page">
+            <div class="wr-disclaimer">
+                <span><strong>Wellness Platform Notice:</strong> ABLE provides general mind-body awareness and trend tracking, not clinical diagnosis (SaMD). Glucose and BP require connected partner devices (Abbott/Dexcom CGM, Omron/Withings cuff).</span>
+                <span id="connStatusText" style="font-weight:700;white-space:nowrap">Not Connected</span>
+            </div>
+
+            <!-- Hero: Mind-Body Score -->
+            <section class="wr-hero">
+                <div>
+                    <h1>Connected Mind-Body Hub <span class="wr-demo-pill" id="demoBadge" style="display:none">Demo Sample Data</span></h1>
+                    <p id="heroSubtitle">Connect your Apple Watch, Android Health Connect, Fitbit, Garmin, or ABLE Pulse Watch to unlock real-time stress alerts, sleep-informed guidance, and Environmental Intelligence.</p>
+                    <div class="wr-hero-actions">
+                        <button class="wr-btn-primary" onclick="seedDemo('normal')">⌚ Load 7-Day Demo Watch</button>
+                        <button class="wr-btn-ghost" onclick="seedDemo('stress_spike')">⚡ Simulate Stress Spike</button>
+                        <button class="wr-btn-ghost" onclick="openManualSyncModal()">+ Sync Reading</button>
+                        <button class="wr-btn-ghost" onclick="disconnectDevice()" id="disconnectBtn" style="display:none">Disconnect & Purge</button>
+                    </div>
+                </div>
+                <div class="wr-score-ring-wrap">
+                    <div class="wr-ring-box">
+                        <svg viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="8"></circle>
+                            <circle id="mbRing" cx="50" cy="50" r="42" fill="none" stroke="#10B981" stroke-width="8" stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round"></circle>
+                        </svg>
+                        <div class="wr-ring-center">
+                            <strong id="mbScoreVal">--</strong>
+                            <span>Mind-Body</span>
+                        </div>
+                    </div>
+                    <div class="wr-stress-pill" id="stressBadge">Stress: --</div>
+                </div>
+            </section>
+
+            <!-- Free Watch Promo Banner -->
+            <section class="wr-watch-promo" id="watchPromoBanner">
+                <div>
+                    <h3 style="margin:0 0 0.25rem;color:#9A3412;font-size:1.05rem">🎁 Get the ABLE Pulse Watch Free with Annual Pro</h3>
+                    <p style="margin:0;font-size:0.83rem;color:#7C2D12">Includes HR, HRV, Sleep Stages, Walking/Running, SpO2, plus full Environmental AQI & Stress-Reset alerts.</p>
+                </div>
+                <a href="settings.html#billing" class="wr-btn-primary">Claim Free Watch →</a>
+            </section>
+
+            <!-- Tier 1 Vitals -->
+            <section class="wr-vitals-grid">
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>Heart Rate</h3><span class="wr-tag tier1">Tier 1 · Watch</span></div>
+                    <div class="wr-vital-val" id="valHr">-- bpm</div>
+                    <div class="wr-vital-sub" id="subHr">Resting: -- bpm</div>
+                </div>
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>HRV (Recovery)</h3><span class="wr-tag tier1">Tier 1 · Watch</span></div>
+                    <div class="wr-vital-val" id="valHrv">-- ms</div>
+                    <div class="wr-vital-sub" id="subHrv">Autonomic balance proxy</div>
+                </div>
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>Walk & Run</h3><span class="wr-tag tier1">Tier 1 · Watch</span></div>
+                    <div class="wr-vital-val" id="valSteps">-- steps</div>
+                    <div class="wr-vital-sub" id="subSteps">-- km · -- kcal</div>
+                </div>
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>Sleep Stages</h3><span class="wr-tag tier1">Tier 1 · Watch</span></div>
+                    <div class="wr-vital-val" id="valSleep">-- hrs</div>
+                    <div class="wr-vital-sub" id="subSleep">Quality: --</div>
+                    <div class="wr-sleep-bar" id="sleepBar"></div>
+                </div>
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>Blood Oxygen</h3><span class="wr-tag tier1">Tier 1 · Watch</span></div>
+                    <div class="wr-vital-val" id="valSpo2">--%</div>
+                    <div class="wr-vital-sub" id="subEcg">Rhythm: --</div>
+                </div>
+            </section>
+
+            <!-- Tier 2 Specialist Partners & Water -->
+            <section class="wr-vitals-grid">
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>Blood Glucose (CGM)</h3><span class="wr-tag tier2">Tier 2 · Partner API</span></div>
+                    <div class="wr-vital-val" id="valGlucose">-- mg/dL</div>
+                    <div class="wr-vital-sub" id="subGlucose">Connect Abbott Libre or Dexcom</div>
+                </div>
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>Blood Pressure Cuff</h3><span class="wr-tag tier2">Tier 2 · Partner BLE</span></div>
+                    <div class="wr-vital-val" id="valBp">--/-- mmHg</div>
+                    <div class="wr-vital-sub" id="subBp">Connect Omron or Withings cuff</div>
+                </div>
+                <div class="wr-card">
+                    <div class="wr-card-head"><h3>Hydration</h3><span class="wr-tag tier2">Self-Care / Smart Bottle</span></div>
+                    <div class="wr-vital-val" id="valWater">0 ml</div>
+                    <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+                        <button class="wr-btn-outline" onclick="logWater(250)">+250 ml</button>
+                        <button class="wr-btn-outline" onclick="logWater(500)">+500 ml</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Actionable Recommendations + Environmental Intelligence -->
+            <section class="wr-grid-2">
+                <div class="wr-card">
+                    <div class="wr-card-head"><h2>What To Do Today</h2><span class="wr-tag">Personalized Guidance</span></div>
+                    <div class="wr-rec-list" id="recList">
+                        <p style="color:#6B7280;font-size:0.85rem">Sync a wearable or load 7-day demo data to generate personalized daily actions.</p>
+                    </div>
+                </div>
+
+                <div class="wr-card">
+                    <div class="wr-card-head"><h2>Environmental Intelligence</h2><span class="wr-tag env" id="envCityBadge">Live Context</span></div>
+                    <div class="wr-env-grid" id="envGrid">
+                        <div class="wr-env-box"><span>Air Quality (AQI)</span><strong id="envAqi">--</strong></div>
+                        <div class="wr-env-box"><span>Temperature / Weather</span><strong id="envTemp">--</strong></div>
+                        <div class="wr-env-box"><span>UV Index</span><strong id="envUv">--</strong></div>
+                        <div class="wr-env-box"><span>Barometric Pressure</span><strong id="envPressure">--</strong></div>
+                        <div class="wr-env-box"><span>Humidity</span><strong id="envHumidity">--</strong></div>
+                        <div class="wr-env-box"><span>Ambient Noise</span><strong id="envNoise">-- dB</strong></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7-Day Trends + Before/After Session Comparison -->
+            <section class="wr-grid-2">
+                <div class="wr-card">
+                    <div class="wr-card-head"><h2>7-Day Mind-Body & HRV Trends</h2><span class="wr-tag">Biometrics × Mood</span></div>
+                    <div class="wr-chart-wrap">
+                        <svg class="wr-chart-svg" id="trendsSvg" viewBox="0 0 560 180"></svg>
+                    </div>
+                    <p id="trendsSummary" style="font-size:0.78rem;color:#6B7280;margin:0.4rem 0 0">Sync readings to see 7-day HRV and Mind-Body Score progression.</p>
+                </div>
+
+                <div class="wr-card">
+                    <div class="wr-card-head"><h2>Before / After Session Check</h2><span class="wr-tag">Meditation Impact</span></div>
+                    <form onsubmit="event.preventDefault();saveSessionSnapshot()">
+                        <div class="wr-form-row">
+                            <div class="wr-field"><label>Activity</label><select id="ssType"><option>Box Breathing (5 min)</option><option>4-7-8 Breathing</option><option>Guided Meditation</option><option>Sound Healing</option></select></div>
+                            <div class="wr-field"><label>Minutes</label><input type="number" id="ssMins" value="5" min="1" max="120"></div>
+                        </div>
+                        <div class="wr-form-row">
+                            <div class="wr-field"><label>Before HR (bpm)</label><input type="number" id="ssBeforeHr" value="86" required></div>
+                            <div class="wr-field"><label>After HR (bpm)</label><input type="number" id="ssAfterHr" value="72" required></div>
+                        </div>
+                        <div class="wr-form-row">
+                            <div class="wr-field"><label>Before HRV (ms)</label><input type="number" id="ssBeforeHrv" value="39"></div>
+                            <div class="wr-field"><label>After HRV (ms)</label><input type="number" id="ssAfterHrv" value="51"></div>
+                        </div>
+                        <button type="submit" class="wr-btn-primary">Record Before / After</button>
+                    </form>
+                    <p id="ssResult" style="font-size:0.8rem;color:#059669;margin-top:0.75rem;font-weight:600"></p>
+                </div>
+            </section>
+
+            <!-- Connect Device Hub -->
+            <section class="wr-card">
+                <div class="wr-card-head"><h2>Connect Wearable & Permissions</h2><span class="wr-tag">HealthKit · Health Connect · ODM · Tier 2</span></div>
+                <div class="wr-providers" id="providerCards">
+                    <div class="wr-provider-card selected" data-provider="able_watch" onclick="selectProvider(this)"><div>⌚</div><h4>ABLE Pulse Watch</h4><p>White-label ODM companion</p></div>
+                    <div class="wr-provider-card" data-provider="apple_healthkit" onclick="selectProvider(this)"><div>🍎</div><h4>Apple HealthKit</h4><p>Apple Watch iOS sync</p></div>
+                    <div class="wr-provider-card" data-provider="health_connect" onclick="selectProvider(this)"><div>🤖</div><h4>Health Connect</h4><p>Wear OS / Samsung Android</p></div>
+                    <div class="wr-provider-card" data-provider="fitbit" onclick="selectProvider(this)"><div>📱</div><h4>Fitbit / Garmin</h4><p>Cloud OAuth wearable API</p></div>
+                    <div class="wr-provider-card" data-provider="terra" onclick="selectProvider(this)"><div>🔗</div><h4>Terra Unified API</h4><p>500+ wearable sensors</p></div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;padding-top:0.5rem;border-top:1px solid #F3F4F6">
+                    <label style="font-size:0.82rem;color:#374151;display:flex;align-items:center;gap:0.5rem;cursor:pointer">
+                        <input type="checkbox" id="consentCheck" checked>
+                        I consent to ABLE reading HR, HRV, sleep, steps & environmental metrics (encrypted; deletable anytime).
+                    </label>
+                    <button class="wr-btn-primary" onclick="connectSelectedProvider()">Save Device Connection</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Manual Sync Modal -->
+    <div id="syncModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:2000;align-items:center;justify-content:center;padding:1rem">
+        <div style="background:white;border-radius:18px;padding:1.5rem;max-width:460px;width:100%;position:relative">
+            <button onclick="closeManualSyncModal()" style="position:absolute;top:1rem;right:1rem;border:none;background:none;font-size:1.2rem;cursor:pointer">✕</button>
+            <h3 style="margin:0 0 1rem">Sync Biometric Snapshot</h3>
+            <form onsubmit="event.preventDefault();submitManualSync()">
+                <div class="wr-form-row">
+                    <div class="wr-field"><label>Current HR (bpm)</label><input type="number" id="mChr" value="76"></div>
+                    <div class="wr-field"><label>Resting HR (bpm)</label><input type="number" id="mRhr" value="66"></div>
+                    <div class="wr-field"><label>HRV (ms)</label><input type="number" id="mHrv" value="52"></div>
+                </div>
+                <div class="wr-form-row">
+                    <div class="wr-field"><label>Steps Today</label><input type="number" id="mSteps" value="6800"></div>
+                    <div class="wr-field"><label>Sleep (mins)</label><input type="number" id="mSleep" value="430"></div>
+                    <div class="wr-field"><label>SpO2 (%)</label><input type="number" id="mSpo2" value="98"></div>
+                </div>
+                <div class="wr-form-row">
+                    <div class="wr-field"><label>CGM Glucose (mg/dL)</label><input type="number" id="mGlucose" placeholder="Optional"></div>
+                    <div class="wr-field"><label>BP Systolic</label><input type="number" id="mSys" placeholder="Optional"></div>
+                    <div class="wr-field"><label>BP Diastolic</label><input type="number" id="mDia" placeholder="Optional"></div>
+                </div>
+                <div class="wr-field" style="margin-bottom:1rem"><label>City (for Live Weather & AQI)</label><input type="text" id="mCity" value="Mumbai"></div>
+                <button type="submit" class="wr-btn-primary" style="width:100%;justify-content:center">Sync & Compute Score</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="chatbot.js"></script>
+    <script src="wearables.js"></script>
+</body>
+</html>

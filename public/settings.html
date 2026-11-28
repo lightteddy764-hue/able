@@ -17,7 +17,7 @@
         <header class="topbar">
             <button class="menu-toggle" id="menuToggle"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12H21M3 6H21M3 18H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="search-bar"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="text" placeholder="Search settings..."></div>
-            <div class="topbar-actions"><button class="icon-button"><svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2"/></svg><span class="notification-badge">2</span></button><div class="user-profile"><img src="https://ui-avatars.com/api/?name=John+Doe&background=E67E22&color=fff" alt="User"><div class="user-info"><span class="user-name">John Doe</span><span class="user-role">Wellness Seeker</span></div></div></div>
+            <div class="topbar-actions"><button class="icon-button" onclick="window.location.href='wearables.html'" title="Watch & Health"><svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2"/></svg></button><div class="user-profile"><img src="https://ui-avatars.com/api/?name=User&background=E67E22&color=fff" alt="User"><div class="user-info"><span class="user-name">User</span><span class="user-role">Wellness Seeker</span></div></div></div>
         </header>
 
         <main class="dashboard-content st-page">
@@ -113,15 +113,44 @@
 
                     <!-- Billing -->
                     <section class="st-section" id="section-billing">
-                        <h2>Plan & Billing</h2>
-                        <div class="st-plan-card">
-                            <div class="st-plan-current"><span class="st-plan-badge">Current Plan</span><h3>Free Wellness Plan</h3><p>AI Assessment, Community Access, Basic Resources</p></div>
-                            <div class="st-plan-upgrade">
-                                <h4>Upgrade to Premium — $29/month</h4>
-                                <ul><li>Unlimited Therapist Sessions</li><li>Advanced AI Insights</li><li>Full Yoga & Nutrition Library</li><li>Priority Community Events</li><li>Progress Tracking</li></ul>
-                                <button class="st-btn-primary">Upgrade Plan</button>
+                        <h2>Plan, Billing & ABLE Watch Bundle</h2>
+                        <div class="st-plan-card" style="margin-bottom:1.25rem">
+                            <div class="st-plan-current">
+                                <span class="st-plan-badge" id="billingBadge">Current Plan</span>
+                                <h3 id="billingPlanTitle">Free Wellness Plan</h3>
+                                <p id="billingPlanMeta">AI Assessment, Community Access, Basic Resources</p>
+                                <div id="billingGatewayMode" style="margin-top:0.5rem;font-size:0.75rem;color:#6B7280"></div>
                             </div>
                         </div>
+
+                        <div id="plansContainer" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin-bottom:1.25rem"></div>
+
+                        <!-- Free Watch Shipping Form (shown for Annual + Free Watch bundle) -->
+                        <div id="watchCheckoutBox" style="display:none;border:1.5px solid #FDBA74;background:#FFF7ED;border-radius:14px;padding:1.25rem;margin-bottom:1.25rem">
+                            <h3 style="margin:0 0 0.35rem;color:#9A3412">🎁 Claim Your Free ABLE Pulse Watch</h3>
+                            <p style="font-size:0.8rem;color:#7C2D12;margin:0 0 1rem">Included free with ABLE Pro Annual (₹5,999/yr). Enter shipping details to dispatch your watch:</p>
+                            <div class="st-form">
+                                <div class="st-row">
+                                    <div class="st-field"><label>Strap Color</label><select id="wStrapColor" style="padding:0.7rem;border:2px solid #E5E7EB;border-radius:10px"><option value="Obsidian Black">Obsidian Black</option><option value="Warm Sand">Warm Sand</option><option value="Sage Green">Sage Green</option></select></div>
+                                    <div class="st-field"><label>Full Name *</label><input type="text" id="wShipName" placeholder="Recipient name"></div>
+                                </div>
+                                <div class="st-row">
+                                    <div class="st-field"><label>Phone Number *</label><input type="tel" id="wShipPhone" placeholder="+91 98XXXXXXXX"></div>
+                                    <div class="st-field"><label>Postal / PIN Code *</label><input type="text" id="wShipPin" placeholder="400001"></div>
+                                </div>
+                                <div class="st-field"><label>Street Address *</label><input type="text" id="wShipLine1" placeholder="Flat / Building / Street"></div>
+                                <div class="st-row">
+                                    <div class="st-field"><label>City *</label><input type="text" id="wShipCity" placeholder="Mumbai"></div>
+                                    <div class="st-field"><label>State</label><input type="text" id="wShipState" placeholder="Maharashtra"></div>
+                                </div>
+                                <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+                                    <button type="button" class="st-btn-primary" id="confirmBundleBtn" onclick="checkoutPlan('annual_watch')">Activate Annual + Order Free Watch</button>
+                                    <button type="button" class="st-btn-outline" onclick="document.getElementById('watchCheckoutBox').style.display='none'">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="watchOrdersList"></div>
                     </section>
 
                     <!-- Account -->
@@ -400,7 +429,166 @@
         } catch(e) { showToast('Upload failed', true); }
     }
 
+    // ===== Plan, Billing & Free Watch Checkout =====
+    let availablePlans = [];
+    let billingGatewayMode = 'sandbox';
+
+    async function loadBillingSection() {
+        try {
+            const [plansRes, statusRes] = await Promise.all([
+                fetch('/api/subscription/plans'),
+                fetch('/api/subscription/status', { headers: { 'Authorization': 'Bearer ' + token } })
+            ]);
+            const plansData = await plansRes.json();
+            const statusData = statusRes.ok ? await statusRes.json() : {};
+            availablePlans = plansData.plans || [];
+            billingGatewayMode = plansData.gatewayMode || 'sandbox';
+
+            const activePlanId = statusData.subscription?.planId || (statusData.plan === 'premium' ? 'premium_monthly' : 'free');
+            const activePlan = availablePlans.find(p => p.id === activePlanId);
+            document.getElementById('billingPlanTitle').textContent = activePlan ? activePlan.name : 'Free Wellness Plan';
+            const expStr = statusData.planExpiresAt ? ' · Active until ' + new Date(statusData.planExpiresAt).toLocaleDateString() : '';
+            document.getElementById('billingPlanMeta').textContent = (activePlan ? activePlan.tagline : 'Basic access') + expStr + (statusData.subscription?.watchIncluded ? ' · ⌚ Free Watch Included' : '');
+            document.getElementById('billingGatewayMode').textContent = billingGatewayMode === 'razorpay'
+                ? '🔒 Secured by Razorpay live checkout'
+                : '🧪 Sandbox checkout active (add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env for live payments)';
+
+            const container = document.getElementById('plansContainer');
+            container.innerHTML = availablePlans.filter(p => p.id !== 'free').map(p => {
+                const isCurrent = activePlanId === p.id;
+                return `
+                    <div style="border:${p.watchIncluded ? '2px solid #E67E22' : '1px solid #E5E7EB'};border-radius:14px;padding:1.15rem;background:${p.watchIncluded ? '#FFFBF5' : '#fff'};display:flex;flex-direction:column;justify-content:space-between">
+                        <div>
+                            ${p.badge ? `<span style="display:inline-block;background:#E67E22;color:white;font-size:0.68rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:999px;margin-bottom:0.5rem">${p.badge}</span>` : ''}
+                            <h4 style="margin:0 0 0.25rem;font-size:1rem;color:#111827">${p.name}</h4>
+                            <div style="font-size:1.35rem;font-weight:800;color:#E67E22;margin-bottom:0.5rem">₹${p.priceInr.toLocaleString()}<span style="font-size:0.75rem;color:#6B7280;font-weight:500"> / ${p.billingCycle === 'annual' ? 'year' : 'month'} ($${p.priceUsd})</span></div>
+                            <ul style="padding-left:1.1rem;margin:0 0 1rem;font-size:0.78rem;color:#4B5563;line-height:1.55">${p.features.map(f => `<li>${f}</li>`).join('')}</ul>
+                        </div>
+                        <button type="button" class="${isCurrent ? 'st-btn-outline' : 'st-btn-primary'}" style="width:100%" onclick="${p.watchIncluded ? "openWatchShippingForm()" : `checkoutPlan('${p.id}')`}">
+                            ${isCurrent ? '✓ Current Plan' : (p.watchIncluded ? 'Upgrade + Claim Free Watch' : 'Upgrade Monthly')}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const orders = statusData.watchOrders || [];
+            const ordersDiv = document.getElementById('watchOrdersList');
+            if (orders.length) {
+                ordersDiv.innerHTML = `<h3 class="st-sub">Your ABLE Watch Orders</h3>` + orders.map(o => `
+                    <div style="border:1px solid #E5E7EB;border-radius:12px;padding:0.9rem 1rem;margin-bottom:0.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem">
+                        <div>
+                            <strong style="font-size:0.88rem;color:#111827">${o.watchModel} (${o.strapColor})</strong>
+                            <div style="font-size:0.75rem;color:#6B7280">Ship to: ${o.shippingAddress?.fullName}, ${o.shippingAddress?.city} ${o.shippingAddress?.postalCode}</div>
+                        </div>
+                        <span style="font-size:0.75rem;font-weight:700;padding:0.25rem 0.65rem;border-radius:999px;background:#ECFDF5;color:#059669;text-transform:uppercase">${o.status.replace('_', ' ')}</span>
+                    </div>
+                `).join('');
+            } else {
+                ordersDiv.innerHTML = '';
+            }
+        } catch (err) {
+            console.error('Billing load error:', err);
+        }
+    }
+
+    function openWatchShippingForm() {
+        const box = document.getElementById('watchCheckoutBox');
+        box.style.display = 'block';
+        if (currentUser) {
+            if (!document.getElementById('wShipName').value) document.getElementById('wShipName').value = currentUser.name || '';
+            if (!document.getElementById('wShipPhone').value) document.getElementById('wShipPhone').value = currentUser.phone || '';
+        }
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function checkoutPlan(planId) {
+        let shippingAddress = null;
+        let strapColor = 'Obsidian Black';
+        if (planId === 'annual_watch') {
+            strapColor = document.getElementById('wStrapColor').value;
+            shippingAddress = {
+                fullName: document.getElementById('wShipName').value.trim(),
+                phone: document.getElementById('wShipPhone').value.trim(),
+                line1: document.getElementById('wShipLine1').value.trim(),
+                city: document.getElementById('wShipCity').value.trim(),
+                state: document.getElementById('wShipState').value.trim(),
+                postalCode: document.getElementById('wShipPin').value.trim(),
+                country: 'India'
+            };
+            if (!shippingAddress.fullName || !shippingAddress.phone || !shippingAddress.line1 || !shippingAddress.city || !shippingAddress.postalCode) {
+                return showToast('Please fill all required shipping fields for your free watch', true);
+            }
+        }
+
+        try {
+            const ordRes = await fetch('/api/subscription/create-order', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ planId })
+            });
+            const ord = await ordRes.json();
+            if (!ordRes.ok) return showToast(ord.error || 'Checkout error', true);
+
+            if (!ord.sandboxMode) {
+                if (!window.Razorpay) {
+                    await new Promise((resolve, reject) => {
+                        const s = document.createElement('script');
+                        s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+                        s.onload = resolve;
+                        s.onerror = () => reject(new Error('Razorpay SDK failed to load'));
+                        document.head.appendChild(s);
+                    });
+                }
+                const rzp = new window.Razorpay({
+                    key: ord.keyId,
+                    amount: ord.amount,
+                    currency: ord.currency,
+                    name: 'ABLE Wellness',
+                    description: ord.plan.name,
+                    order_id: ord.orderId,
+                    handler: async function(resp) {
+                        await finalizeActivation({
+                            planId, strapColor, shippingAddress,
+                            orderId: resp.razorpay_order_id,
+                            paymentId: resp.razorpay_payment_id,
+                            signature: resp.razorpay_signature
+                        });
+                    }
+                });
+                rzp.open();
+                return;
+            }
+
+            await finalizeActivation({ planId, strapColor, shippingAddress, orderId: ord.orderId });
+        } catch (err) {
+            showToast('Checkout connection error', true);
+        }
+    }
+
+    async function finalizeActivation(payload) {
+        const res = await fetch('/api/subscription/activate', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Activation failed', true);
+        document.getElementById('watchCheckoutBox').style.display = 'none';
+        showToast('✓ ' + data.message);
+        await loadSettings();
+        await loadBillingSection();
+    }
+
+    // Open #billing tab directly if linked with hash
+    if (window.location.hash === '#billing') {
+        document.querySelectorAll('.st-nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.st-section').forEach(s => s.classList.remove('active'));
+        document.querySelector('.st-nav-item[data-section="billing"]')?.classList.add('active');
+        document.getElementById('section-billing')?.classList.add('active');
+    }
+
     loadSettings();
+    loadBillingSection();
     </script>
 </body>
 </html>

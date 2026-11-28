@@ -22,9 +22,15 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false
 }));
 
-// CORS — restrict origins in production
+// CORS — restrict origins in production (supports comma-separated CORS_ORIGIN)
+const allowedOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean)
+    : null;
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: allowedOrigins ? (origin, cb) => {
+        if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+        return cb(new Error('CORS origin not allowed'));
+    } : true,
     credentials: true
 }));
 
@@ -53,15 +59,38 @@ const authLimiter = rateLimit({
     message: { error: 'Too many login attempts, please try again in 15 minutes' }
 });
 
+// Rate limiting — public AI chatbot endpoint to prevent quota abuse
+const chatLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 35,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many chat requests, please slow down a bit' }
+});
+
 // Middleware
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(express.static('public'));
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log('✅ MongoDB Connected'))
-    .catch(err => console.error('❌ MongoDB Error:', err.message));
+// Health check endpoint (for Render / UptimeRobot / monitoring)
+app.get('/api/health', (req, res) => {
+    const dbReady = mongoose.connection.readyState === 1;
+    res.status(dbReady ? 200 : 503).json({
+        ok: dbReady,
+        status: dbReady ? 'healthy' : 'degraded',
+        db: dbReady ? 'connected' : 'disconnected',
+        uptimeSec: Math.round(process.uptime()),
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Connect to MongoDB (skip auto-connect only when tests supply their own connection)
+if (process.env.MONGODB_URI && mongoose.connection.readyState === 0) {
+    mongoose.connect(process.env.MONGODB_URI)
+        .then(() => console.log('✅ MongoDB Connected'))
+        .catch(err => console.error('❌ MongoDB Error:', err.message));
+}
 
 // JWT Helper
 function generateToken(user) {
@@ -360,20 +389,27 @@ app.delete('/api/me', authMiddleware, async (req, res) => {
     }
 });
 
-// Upload user avatar
-const userAvatarStorage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, 'public/uploads/professionals'),
-    filename: (req, file, cb) => { const ext = file.originalname.split('.').pop(); cb(null, 'user-' + req.user.id + '-' + Date.now() + '.' + ext); }
+// Upload user avatar (stored as compact Data URI so avatars persist across ephemeral deploys)
+const userAvatarUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype)) cb(null, true);
+        else cb(new Error('Only JPG, PNG, WebP, GIF allowed'));
+    }
 });
-const userAvatarUpload = multer({ storage: userAvatarStorage, limits: { fileSize: 2 * 1024 * 1024 }, fileFilter: (req, file, cb) => { if (['image/jpeg','image/png','image/webp','image/gif'].includes(file.mimetype)) cb(null, true); else cb(new Error('Only JPG, PNG, WebP, GIF allowed')); } });
 
 app.post('/api/me/avatar', authMiddleware, (req, res) => {
     userAvatarUpload.single('avatar')(req, res, async (err) => {
         if (err) return res.status(400).json({ error: err.message || 'Upload failed' });
         if (!req.file) return res.status(400).json({ error: 'No file provided' });
-        const avatarUrl = '/uploads/professionals/' + req.file.filename;
-        await User.findByIdAndUpdate(req.user.id, { avatar: avatarUrl });
-        res.json({ message: 'Avatar uploaded', avatarUrl });
+        try {
+            const avatarUrl = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+            await User.findByIdAndUpdate(req.user.id, { avatar: avatarUrl });
+            res.json({ message: 'Avatar uploaded', avatarUrl });
+        } catch (uploadErr) {
+            res.status(500).json({ error: 'Failed to save avatar' });
+        }
     });
 });
 
@@ -481,30 +517,41 @@ app.put('/api/tasks/:index', authMiddleware, async (req, res) => {
 app.get('/api/dashboard', authMiddleware, async (req, res) => {
     try {
         const WellnessTask = require('./models/WellnessTask');
-        const user = await User.findById(req.user.id).select('-password').lean();
-        
-        // Get today's mood
+        const Story = require('./models/Story');
+        const { Discussion, UpcomingEvent } = require('./models/Community');
+        const WearableReading = require('./models/WearableReading');
+
         const today = new Date();
         today.setHours(0, 0, 0, 0);
+
+        const [user, todayTasks, latestWearable, discussionsCount, storiesCount, eventsCount] = await Promise.all([
+            User.findById(req.user.id).select('-password').lean(),
+            WellnessTask.findOne({ user: req.user.id, date: today }).lean(),
+            WearableReading.findOne({ userId: req.user.id }).sort({ recordedAt: -1 }).lean(),
+            Discussion.countDocuments().catch(() => 0),
+            Story.countDocuments({ status: 'published' }).catch(() => 0),
+            UpcomingEvent.countDocuments({ isVisible: true }).catch(() => 0)
+        ]);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+
+        // Get today's mood
         const todayMood = user.moodHistory?.find(m => {
             const mDate = new Date(m.date);
             mDate.setHours(0, 0, 0, 0);
             return mDate.getTime() === today.getTime();
         });
-        
+
         // Get last 7 days mood data for chart
         const sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
         const weekMoods = (user.moodHistory || []).filter(m => new Date(m.date) >= sevenDaysAgo);
-        
-        // Get today's tasks
-        const todayTasks = await WellnessTask.findOne({ user: req.user.id, date: today }).lean();
+
         const tasksCompleted = todayTasks ? todayTasks.tasks.filter(t => t.completed).length : 0;
         const totalTasks = todayTasks ? todayTasks.tasks.length : 5;
-        
+
         // Calculate streak
         let streak = 0;
-        const sortedMoods = (user.moodHistory || []).sort((a, b) => new Date(b.date) - new Date(a.date));
+        const sortedMoods = [...(user.moodHistory || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
         const checkDate = new Date();
         checkDate.setHours(0, 0, 0, 0);
         for (let i = 0; i < 365; i++) {
@@ -516,23 +563,73 @@ app.get('/api/dashboard', authMiddleware, async (req, res) => {
             if (hasEntry) { streak++; checkDate.setDate(checkDate.getDate() - 1); }
             else break;
         }
-        
-        // Calculate wellness score (based on mood + tasks)
+
+        // Calculate wellness score + real weekly trend %
         const moodScores = { great: 100, good: 80, okay: 60, low: 40, struggling: 20 };
         const recentMoods = (user.moodHistory || []).slice(-7);
-        let wellnessScore = 70; // default
+        let wellnessScore = 70;
         if (recentMoods.length > 0) {
             const avg = recentMoods.reduce((sum, m) => sum + (moodScores[m.mood] || 60), 0) / recentMoods.length;
             wellnessScore = Math.round(avg);
         }
-        
+        let wellnessTrendPct = 0;
+        if (weekMoods.length >= 2) {
+            const sortedWeek = [...weekMoods].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const firstScore = moodScores[sortedWeek[0].mood] || 60;
+            const lastScore = moodScores[sortedWeek[sortedWeek.length - 1].mood] || 60;
+            wellnessTrendPct = Math.round(((lastScore - firstScore) / firstScore) * 100);
+        }
+
+        // Compute realistic notification count
+        let unreadNotifications = 0;
+        if (!user.gender) unreadNotifications += 1;
+        if (tasksCompleted < totalTasks) unreadNotifications += 1;
+        if (latestWearable?.computed?.stressSpikeDetected) unreadNotifications += 1;
+
+        const wearableSummary = latestWearable ? {
+            connected: Boolean(user.wearable?.connected),
+            deviceName: user.wearable?.deviceName || latestWearable.provider,
+            isDemoData: Boolean(latestWearable.isDemoData),
+            mindBodyScore: latestWearable.computed?.mindBodyScore ?? null,
+            stressLevel: latestWearable.computed?.stressLevel || 'low',
+            stressSpikeDetected: Boolean(latestWearable.computed?.stressSpikeDetected),
+            heartRate: latestWearable.tier1?.heartRate?.current ?? latestWearable.tier1?.heartRate?.resting ?? null,
+            hrvMs: latestWearable.tier1?.hrvMs ?? null,
+            steps: latestWearable.tier1?.steps ?? 0,
+            sleepMins: latestWearable.tier1?.sleep?.durationMins ?? null,
+            aqi: latestWearable.environment?.aqi ?? null,
+            aqiCategory: latestWearable.environment?.aqiCategory || '',
+            topRecommendation: latestWearable.computed?.recommendations?.[0] || null
+        } : {
+            connected: Boolean(user.wearable?.connected),
+            deviceName: user.wearable?.deviceName || ''
+        };
+
         res.json({
-            user: { name: user.name, gender: user.gender, plan: user.plan, streak, completedTasks: user.completedTasks, sessionsBooked: user.sessionsBooked },
+            user: {
+                name: user.name,
+                gender: user.gender,
+                plan: user.plan,
+                planExpiresAt: user.planExpiresAt,
+                streak,
+                completedTasks: user.completedTasks,
+                sessionsBooked: user.sessionsBooked,
+                joinedCirclesCount: (user.joinedCircles || []).length,
+                assessmentCompleted: Boolean(user.assessment?.completed)
+            },
             todayMood: todayMood?.mood || null,
             weekMoods,
             wellnessScore,
+            wellnessTrendPct,
             tasksCompleted,
-            totalTasks
+            totalTasks,
+            unreadNotifications,
+            communityStats: {
+                discussions: discussionsCount,
+                stories: storiesCount,
+                events: eventsCount
+            },
+            wearableSummary
         });
     } catch (error) {
         console.error('Dashboard error:', error);
@@ -663,9 +760,15 @@ Please reach out to one of these services — trained counselors are ready to he
 
 ⚠️ I am an AI assistant, not a therapist or emergency service. If you are in immediate danger, please call 911.`;
 
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', chatLimiter, async (req, res) => {
     try {
         const { message, conversationHistory, userData } = req.body;
+        if (!message || typeof message !== 'string' || message.trim().length === 0) {
+            return res.status(400).json({ error: 'Message is required' });
+        }
+        if (message.length > 1500) {
+            return res.status(400).json({ error: 'Message too long (max 1500 characters)' });
+        }
 
         // SAFETY: Crisis detection — always takes priority
         if (detectCrisis(message)) {
@@ -3470,9 +3573,42 @@ app.get('/api/wellness-stats', async (req, res) => {
     }
 });
 
-// Start server
-app.listen(PORT, () => {
-    console.log(`\n🚀 Server running on http://localhost:${PORT}`);
-    console.log('🤖 AI Chatbot:', process.env.GEMINI_API_KEY ? '✅ Gemini ENABLED' : '⚠️ Fallback mode');
-    console.log('🌿 Wellness Data: TherapyCategories + ConditionMappings + Practitioners LOADED');
+// ===== WEARABLE BIOMETRICS & SUBSCRIPTION ROUTERS =====
+const createWearableRouter = require('./routes/wearable');
+const { createSubscriptionRouter } = require('./routes/subscription');
+
+app.use('/api/wearable', createWearableRouter({ authMiddleware, User }));
+app.use('/api/subscription', createSubscriptionRouter({ authMiddleware, User }));
+
+// API 404 fallback
+app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'API endpoint not found' });
 });
+
+// Global error handler (malformed JSON, CORS errors, unexpected failures)
+app.use((err, req, res, next) => {
+    if (err && err.type === 'entity.parse.failed') {
+        return res.status(400).json({ error: 'Invalid JSON payload' });
+    }
+    if (err && err.message === 'CORS origin not allowed') {
+        return res.status(403).json({ error: 'Origin not allowed' });
+    }
+    console.error('Unhandled server error:', err);
+    res.status(err.status || 500).json({ error: 'Internal server error' });
+});
+
+process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled Promise Rejection:', reason);
+});
+
+// Start server when executed directly
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`\n🚀 Server running on http://localhost:${PORT}`);
+        console.log('🤖 AI Chatbot:', process.env.GEMINI_API_KEY ? '✅ Gemini ENABLED' : '⚠️ Fallback mode');
+        console.log('🌿 Wellness Data: TherapyCategories + ConditionMappings + Practitioners LOADED');
+        console.log('⌚ Wearables + Subscription Modules LOADED');
+    });
+}
+
+module.exports = app;
